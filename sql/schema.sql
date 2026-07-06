@@ -151,7 +151,11 @@ INSERT IGNORE INTO categories (name, description, is_active, department_id) VALU
 ('Illegal Dumping', 'Unauthorized waste disposal in public areas',           TRUE, (SELECT id FROM departments WHERE name = 'Sanitation Department')),
 ('Other',           'Issues not covered by existing categories',             TRUE, (SELECT id FROM departments WHERE name = 'Public Safety Department'));
 
--- Super Admin  (password: Admin@123) — there is exactly one.
+-- Super Admin (legacy demo login: admin@scims.com / Admin@123).
+-- The live Admin login is now Admin123@gmail.com / Admin@123@123, and is
+-- created/migrated automatically by com.scims.config.DataSeeder on backend
+-- startup (see README > Demo Credentials). This row just gives a fresh
+-- manual `mysql < sql/schema.sql` import a working admin before that.
 INSERT IGNORE INTO users (full_name, email, password, phone, address, is_active, role_id)
 VALUES (
   'System Admin', 'admin@scims.com',

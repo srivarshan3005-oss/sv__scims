@@ -12,11 +12,25 @@ A full-stack web application for community issue reporting and management.
 
 ## Demo Credentials
 
-| Role    | Email               | Password    |
-|---------|---------------------|-------------|
-| Admin   | admin@scims.com     | Admin@123   |
-| Citizen | john@example.com    | Citizen@123 |
-| Citizen | jane@example.com    | Citizen@123 |
+| Role       | Email                          | Password       |
+|------------|--------------------------------|----------------|
+| Admin      | Admin123@gmail.com             | Admin@123@123  |
+| Sub Admin  | road.admin@scims.com           | SubAdmin@123   |
+| Sub Admin  | drainage.admin@scims.com       | SubAdmin@123   |
+| Sub Admin  | waterleakage.admin@scims.com   | SubAdmin@123   |
+| Sub Admin  | streetlight.admin@scims.com    | SubAdmin@123   |
+| Sub Admin  | publicsafety.admin@scims.com   | SubAdmin@123   |
+| Citizen    | john@example.com               | Citizen@123    |
+| Citizen    | jane@example.com               | Citizen@123    |
+
+> The Admin and the 5 Sub Admin accounts (one per department/category —
+> Road Damage, Drainage, Water Leakage, Streetlight, Public Safety) are
+> now provisioned automatically by `DataSeeder` (`backend/.../config/DataSeeder.java`)
+> on every backend startup — you no longer have to hand-run SQL to get a
+> working login. It's idempotent: safe to restart repeatedly. To change
+> the Admin email/password again later, edit the `ADMIN_EMAIL` /
+> `ADMIN_PASSWORD` constants at the top of that file and restart the
+> backend — it will migrate the existing admin row in place.
 
 ---
 

@@ -38,7 +38,16 @@ INSERT IGNORE INTO categories (name, description, is_active, department_id) VALU
 ('Other',             'Issues not covered by existing categories',             TRUE, (SELECT id FROM departments WHERE name = 'Public Safety Department'));
 
 -- ============================================================
--- Super Admin user  (password: Admin@123) — exactly one.
+-- Super Admin user (legacy demo login: admin@scims.com / Admin@123).
+--
+-- NOTE: the live Admin login is now Admin123@gmail.com / Admin@123@123.
+-- That account (and the 5 Sub Admin accounts) is created/kept up to date
+-- automatically by com.scims.config.DataSeeder every time the backend
+-- starts, using the app's real BCrypt encoder bean, so its hash is
+-- always guaranteed correct. If this legacy row already exists in your
+-- database, DataSeeder migrates it to the new email/password in place.
+-- This INSERT is left here only so a fresh manual `mysql < sql/schema.sql`
+-- run still has a functioning admin row before the backend's first boot.
 -- ============================================================
 INSERT IGNORE INTO users (full_name, email, password, phone, address, is_active, role_id)
 VALUES (
