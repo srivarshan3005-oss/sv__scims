@@ -10,27 +10,30 @@ A full-stack web application for community issue reporting and management.
 
 ---
 
-## Demo Credentials
+## Secure administrator provisioning
 
-| Role       | Email                          | Password       |
-|------------|--------------------------------|----------------|
-| Admin      | Admin123@gmail.com             | Admin@123@123  |
-| Sub Admin  | road.admin@scims.com           | SubAdmin@123   |
-| Sub Admin  | drainage.admin@scims.com       | SubAdmin@123   |
-| Sub Admin  | waterleakage.admin@scims.com   | SubAdmin@123   |
-| Sub Admin  | streetlight.admin@scims.com    | SubAdmin@123   |
-| Sub Admin  | publicsafety.admin@scims.com   | SubAdmin@123   |
-| Citizen    | john@example.com               | Citizen@123    |
-| Citizen    | jane@example.com               | Citizen@123    |
+SCIMS does not publish demo passwords or provision predictable administrator credentials.
 
-> The Admin and the 5 Sub Admin accounts (one per department/category —
-> Road Damage, Drainage, Water Leakage, Streetlight, Public Safety) are
-> now provisioned automatically by `DataSeeder` (`backend/.../config/DataSeeder.java`)
-> on every backend startup — you no longer have to hand-run SQL to get a
-> working login. It's idempotent: safe to restart repeatedly. To change
-> the Admin email/password again later, edit the `ADMIN_EMAIL` /
-> `ADMIN_PASSWORD` constants at the top of that file and restart the
-> backend — it will migrate the existing admin row in place.
+Create the first Super Admin using environment variables before starting the backend:
+
+- `SCIMS_SEED_ADMIN_EMAIL`: administrator email.
+- `SCIMS_SEED_ADMIN_PASSWORD`: unique password of at least 12 characters.
+- `SCIMS_SEED_SUB_ADMIN_PASSWORD`: optional unique password of at least 12 characters for initial department Sub Admin accounts.
+
+The backend hashes supplied passwords with its configured BCrypt encoder. If these variables are absent, the seeder creates roles, departments, and categories but does not create administrator accounts. Register citizens through the application.
+
+**Credential exposure notice:** passwords and password hashes previously committed in this repository must be treated as compromised. Rotate or disable any matching accounts in every existing database. Removing credentials from the current source does not erase them from Git history or invalidate existing accounts.
+
+For local PowerShell setup, set the variables in the current terminal session before starting the backend:
+
+```powershell
+$env:SCIMS_SEED_ADMIN_EMAIL = "your-admin@example.com"
+$env:SCIMS_SEED_ADMIN_PASSWORD = Read-Host "Enter a unique administrator password"
+$env:SCIMS_SEED_SUB_ADMIN_PASSWORD = Read-Host "Enter a unique Sub Admin password"
+```
+
+Do not commit these values or place real passwords in documentation, screenshots, issue reports, or source files.
+
 
 ---
 
