@@ -33,7 +33,7 @@ import SubAdminComplaintView from './pages/subadmin/SubAdminComplaintView';
 function App() {
   return (
     <AuthProvider>
-      <Router>
+      <Router basename={process.env.PUBLIC_URL || undefined}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<LandingPage />} />
