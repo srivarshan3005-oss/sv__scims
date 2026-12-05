@@ -9,40 +9,26 @@ import com.scims.repository.DepartmentRepository;
 import com.scims.repository.RoleRepository;
 import com.scims.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
-/**
- * Guarantees the app is usable on first run, even if nobody ran
- * sql/schema.sql by hand (spring.sql.init.mode=never means Spring Boot
- * itself will NOT run db/data.sql automatically).
- *
- * This runs on every startup and is fully idempotent:
- *  - creates the 3 roles if missing
- *  - creates the Super Admin (or migrates it to a new email/password if
- *    the credentials below are changed — this is the supported way to
- *    rotate the Super Admin login, since the password must be hashed
- *    with the live PasswordEncoder bean, not hand-typed into SQL)
- *  - creates up to 5 departments + 5 matching categories
- *  - creates one Sub Admin per department (5 total)
- *
- * IMPORTANT: change ADMIN_EMAIL / ADMIN_PASSWORD below to rotate the
- * Super Admin login. On the next backend restart the existing admin
- * row (found by its old email) is updated in place; if no admin row
- * exists yet, a fresh one is created.
- */
 @Component
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
 
-    // ── Super Admin credentials ─────────────────────────────────────────
-    private static final String ADMIN_EMAIL    = "Admin123@gmail.com";
-    private static final String ADMIN_PASSWORD = "Admin@123@123";
-    private static final String ADMIN_FALLBACK_OLD_EMAIL = "admin@scims.com";
+    private static final String LEGACY_ADMIN_EMAIL = "admin@scims.com";
+
+    @Value("${scims.seed.admin.email:}")
+    private String adminEmail;
+
+    @Value("${scims.seed.admin.password:}")
+    private String adminPassword;
+
+    @Value("${scims.seed.sub-admin.password:}")
+    private String subAdminPassword;
 
     private final RoleRepository roleRepository;
     private final DepartmentRepository departmentRepository;
@@ -53,13 +39,12 @@ public class DataSeeder implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        Role adminRole    = ensureRole("ROLE_ADMIN");
-        Role subAdminRole  = ensureRole("ROLE_SUB_ADMIN");
+        Role adminRole = ensureRole("ROLE_ADMIN");
+        Role subAdminRole = ensureRole("ROLE_SUB_ADMIN");
         ensureRole("ROLE_CITIZEN");
 
         ensureSuperAdmin(adminRole);
 
-        // 5 department + category pairs, one Sub Admin each.
         seedDeptCategoryAndSubAdmin("Roads Department",
                 "Road surfaces, potholes, road-related infrastructure",
                 "Road Damage", "Potholes, cracks, broken road surfaces",
@@ -92,23 +77,28 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void ensureSuperAdmin(Role adminRole) {
-        // Already on the desired email? Nothing to do.
-        if (userRepository.findByEmail(ADMIN_EMAIL).isPresent()) {
+        String email = normalized(adminEmail);
+        String password = normalized(adminPassword);
+        if (email.isEmpty() || password.isEmpty()) {
             return;
         }
-        // Migrate the legacy demo admin row in place, if present.
-        userRepository.findByEmail(ADMIN_FALLBACK_OLD_EMAIL).ifPresentOrElse(existing -> {
-            existing.setEmail(ADMIN_EMAIL);
-            existing.setPassword(passwordEncoder.encode(ADMIN_PASSWORD));
+        requireStrongPassword(password, "SCIMS_SEED_ADMIN_PASSWORD");
+
+        if (userRepository.findByEmail(email).isPresent()) {
+            return;
+        }
+
+        userRepository.findByEmail(LEGACY_ADMIN_EMAIL).ifPresentOrElse(existing -> {
+            existing.setEmail(email);
+            existing.setPassword(passwordEncoder.encode(password));
             existing.setIsActive(true);
+            existing.setRole(adminRole);
             userRepository.save(existing);
         }, () -> {
             User admin = User.builder()
                     .fullName("System Admin")
-                    .email(ADMIN_EMAIL)
-                    .password(passwordEncoder.encode(ADMIN_PASSWORD))
-                    .phone("9000000001")
-                    .address("City Hall, Main Street")
+                    .email(email)
+                    .password(passwordEncoder.encode(password))
                     .isActive(true)
                     .role(adminRole)
                     .build();
@@ -136,17 +126,32 @@ public class DataSeeder implements CommandLineRunner {
                     .build());
         }
 
+        String password = normalized(subAdminPassword);
+        if (password.isEmpty()) {
+            return;
+        }
+        requireStrongPassword(password, "SCIMS_SEED_SUB_ADMIN_PASSWORD");
+
         if (userRepository.findByEmail(subAdminEmail).isEmpty()) {
             userRepository.save(User.builder()
                     .fullName(subAdminName)
                     .email(subAdminEmail)
-                    .password(passwordEncoder.encode("SubAdmin@123"))
-                    .phone("9000002000")
-                    .address(deptName + " Office")
+                    .password(passwordEncoder.encode(password))
                     .isActive(true)
                     .role(subAdminRole)
                     .department(department)
                     .build());
+        }
+    }
+
+    private String normalized(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private void requireStrongPassword(String password, String variableName) {
+        if (password.length() < 12) {
+            throw new IllegalStateException(variableName
+                    + " must contain at least 12 characters when configured.");
         }
     }
 }
