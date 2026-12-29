@@ -19,6 +19,7 @@ import java.util.List;
 public class CategoryController {
 
     private final CategoryService categoryService;
+    private final com.scims.service.SubcategoryService subcategoryService;
 
     // Public - active categories for complaint form
     @GetMapping("/active")
@@ -63,5 +64,33 @@ public class CategoryController {
     public ResponseEntity<ApiResponse<Void>> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
         return ResponseEntity.ok(ApiResponse.success("Category deleted", null));
+    }
+
+    // ---- subcategories ----
+
+    /** Authenticated (citizen form and staff): active subcategories of one category. */
+    @GetMapping("/subcategories")
+    public ResponseEntity<ApiResponse<List<com.scims.service.SubcategoryService.View>>> activeSubcategories(@RequestParam Long categoryId) {
+        return ResponseEntity.ok(ApiResponse.success(subcategoryService.list(categoryId, true)));
+    }
+
+    @GetMapping("/{id}/subcategories")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<com.scims.service.SubcategoryService.View>>> allSubcategories(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(subcategoryService.list(id, false)));
+    }
+
+    @PostMapping("/{id}/subcategories")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<com.scims.service.SubcategoryService.View>> createSubcategory(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Subcategory created", subcategoryService.create(id, body.get("name"))));
+    }
+
+    @PutMapping("/subcategories/{subId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<com.scims.service.SubcategoryService.View>> updateSubcategory(@PathVariable Long subId, @RequestBody java.util.Map<String, Object> body) {
+        Object a = body.get("active");
+        return ResponseEntity.ok(ApiResponse.success("Subcategory updated", subcategoryService.update(subId,
+                body.get("name") == null ? null : String.valueOf(body.get("name")), a == null ? null : Boolean.valueOf(String.valueOf(a)))));
     }
 }

@@ -33,11 +33,12 @@ public class SubAdminServiceImpl implements SubAdminService {
     private final DepartmentRepository departmentRepository;
     private final ComplaintRepository complaintRepository;
     private final PasswordEncoder passwordEncoder;
+    private final com.scims.service.RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional(readOnly = true)
     public PageResponse<SubAdminResponse> getAllSubAdmins(Long departmentId, String search, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Pageable pageable = com.scims.util.Paging.of(page, size, Sort.by("createdAt").descending());
         String searchTerm = (search != null && !search.isBlank()) ? search : null;
         Page<User> subAdmins = userRepository.findAllSubAdmins(departmentId, searchTerm, pageable);
         return PageResponse.from(subAdmins.map(this::mapToResponse));
@@ -59,6 +60,7 @@ public class SubAdminServiceImpl implements SubAdminService {
         if (request.getPassword() == null || request.getPassword().isBlank()) {
             throw new BadRequestException("Password is required when creating a Sub Admin");
         }
+        requireStrongPassword(request);
         Department department = departmentRepository.findById(request.getDepartmentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Department", request.getDepartmentId()));
         Role subAdminRole = roleRepository.findByName("ROLE_SUB_ADMIN")
@@ -98,14 +100,18 @@ public class SubAdminServiceImpl implements SubAdminService {
         user.setPhone(request.getPhone());
         user.setAddress(request.getAddress());
         user.setDepartment(department);
+        boolean passwordChanged = false;
 
         // Only re-hash and update the password when one was actually provided.
         // Leaving it blank on an update means "keep current password".
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
+            requireStrongPassword(request);
             user.setPassword(passwordEncoder.encode(request.getPassword()));
+            passwordChanged = true;
         }
 
         User saved = userRepository.save(user);
+        if (passwordChanged) refreshTokenService.revokeAllForUser(saved.getId());   // old sessions must not survive a password reset
         log.info("Sub Admin #{} updated", saved.getId());
         return mapToResponse(saved);
     }
@@ -160,5 +166,10 @@ public class SubAdminServiceImpl implements SubAdminService {
                 .createdAt(u.getCreatedAt())
                 .complaintsHandled(complaintsHandled)
                 .build();
+    }
+
+    private static void requireStrongPassword(com.scims.dto.request.SubAdminRequest request) {
+        java.util.List<String> bad = com.scims.util.PasswordPolicy.violations(request.getPassword(), request.getEmail(), request.getFullName());
+        if (!bad.isEmpty()) throw new BadRequestException(com.scims.util.PasswordPolicy.describe(bad));
     }
 }

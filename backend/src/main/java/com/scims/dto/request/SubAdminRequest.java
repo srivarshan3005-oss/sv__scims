@@ -18,7 +18,7 @@ public class SubAdminRequest {
      * Required when creating a new Sub Admin. Optional on update — leave
      * blank to keep the existing password (handled in the service layer).
      */
-    @Size(min = 6, max = 40, message = "Password must be between 6 and 40 characters")
+    @Size(max = 64, message = "Password must be at most 64 characters")
     @Pattern(regexp = "^$|^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$",
              message = "Password must contain at least one uppercase, one lowercase, and one digit")
     private String password;

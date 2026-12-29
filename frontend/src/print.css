@@ -1,0 +1,7 @@
+/* "Export PDF" uses the browser's print dialog (Save as PDF), which handles Tamil text correctly. */
+@media print {
+  .sidebar, .topbar, .no-print, .btn, nav, header.app-header { display: none !important; }
+  .main-content, main, .content { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .card, .glass, .stat-card { box-shadow: none !important; border: 1px solid #bbb !important; break-inside: avoid; background: #fff !important; }
+}

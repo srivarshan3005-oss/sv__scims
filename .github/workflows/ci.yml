@@ -1,61 +1,60 @@
-name: SCIMS CI
-
+name: CI
 on:
-  push:
-    branches: [main]
+  push: { branches: [main] }
   pull_request:
-    branches: [main]
-  workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: scims-ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  backend:
-    name: Backend build and tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-          cache: maven
-      - name: Run backend tests
-        working-directory: backend
-        run: mvn --batch-mode --no-transfer-progress test
-      - name: Package backend
-        working-directory: backend
-        run: mvn --batch-mode --no-transfer-progress -DskipTests package
-
   frontend:
-    name: Frontend tests and production build
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: CI=true npm test -- --watchAll=false
+      - run: CI=true npm run build
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B verify
+  backend-postgres:
+    # Real PostgreSQL 16 + the real Flyway engine: applies db/postgresql, starts the app with Hibernate ddl-auto=validate.
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: scims_it
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: scims_it
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd="pg_isready -U scims_it" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - run: mvn -B -Dtest=PostgresFlywayMigrationTest test
+        env:
+          SCIMS_PG_URL: jdbc:postgresql://localhost:5432/scims_it
+          SCIMS_PG_USER: scims_it
+          SCIMS_PG_PASSWORD: ci-only-password
+  browser:
+    # Headless Chromium against the built app and the stand-in API in e2e/ (frontend only, geolocation emulated).
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci && CI=false npm run build
         working-directory: frontend
-        run: npm ci --legacy-peer-deps
-      - name: Run frontend tests
-        working-directory: frontend
-        env:
-          CI: 'true'
-        run: npm test -- --watchAll=false --passWithNoTests
-      - name: Build frontend
-        working-directory: frontend
-        env:
-          CI: 'true'
-        run: npm run build
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: bash e2e/run_all.sh
+      - run: bash e2e/axe_matrix.sh

@@ -28,12 +28,13 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const response = await authAPI.login({ email, password });
+  const login = useCallback(async (email, password, portal) => {
+    const response = await authAPI.login({ email, password, portal });
     const responseData = response.data.data;   // { token, id, fullName, email, role, departmentId, departmentName }
-    const { token: jwt, ...userData } = responseData;
+    const { token: jwt, refreshToken, expiresInSeconds, ...userData } = responseData;
 
     localStorage.setItem('token', jwt);
+    if (refreshToken) localStorage.setItem('refreshToken', refreshToken); else localStorage.removeItem('refreshToken');
     localStorage.setItem('user', JSON.stringify(userData));
     setToken(jwt);
     setUser(userData);
@@ -41,6 +42,20 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(() => {
+    // Best effort: tell the server to revoke this device's refresh token; local sign-out never waits for it.
+    const rt = localStorage.getItem('refreshToken');
+    if (rt) authAPI.logout(rt).catch(() => {});
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  // Revoke every session of this account (all devices), then sign out here too.
+  const logoutAll = useCallback(async () => {
+    await authAPI.logoutAll();
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     setToken(null);
@@ -55,7 +70,7 @@ export const AuthProvider = ({ children }) => {
   return (
     <AuthContext.Provider value={{
       user, token, loading,
-      login, logout,
+      login, logout, logoutAll,
       isAdmin, isSubAdmin, isCitizen,
     }}>
       {children}

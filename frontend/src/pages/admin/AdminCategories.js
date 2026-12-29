@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import SubcategoryManager from '../../components/common/SubcategoryManager';
 import Layout from '../../components/common/Layout';
 import { categoryAPI, departmentAPI } from '../../api';
 import { formatDate, getErrorMessage } from '../../utils/helpers';
+import { useI18n } from '../../i18n/I18n';
 
 const EMPTY_FORM = { name: '', description: '', isActive: true, departmentId: '' };
 
 export default function AdminCategories() {
+  const { t } = useI18n();
   const [categories, setCategories] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading]       = useState(true);
@@ -25,20 +28,20 @@ export default function AdminCategories() {
       const res = await categoryAPI.getAll();
       setCategories(res.data.data || []);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const fetchDepartments = useCallback(async () => {
     try {
       const res = await departmentAPI.getActive();
       setDepartments(res.data.data || []);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { fetchCategories(); fetchDepartments(); }, [fetchCategories, fetchDepartments]);
 
@@ -58,9 +61,9 @@ export default function AdminCategories() {
 
   const validate = () => {
     const errs = {};
-    if (!form.name.trim()) errs.name = 'Category name is required';
-    else if (form.name.length < 2) errs.name = 'At least 2 characters';
-    if (!form.departmentId) errs.departmentId = 'Department is required — complaints in this category route to it';
+    if (!form.name.trim()) errs.name = t('l.category-name-is-required');
+    else if (form.name.length < 2) errs.name = t('l.at-least-2-characters');
+    if (!form.departmentId) errs.departmentId = t('l.department-is-required-complaints-in-this-catego');
     return errs;
   };
 
@@ -73,16 +76,16 @@ export default function AdminCategories() {
     try {
       if (editItem) {
         await categoryAPI.update(editItem.id, payload);
-        setSuccess('Category updated successfully');
+        setSuccess(t('l.category-updated-successfully'));
       } else {
         await categoryAPI.create(payload);
-        setSuccess('Category created successfully');
+        setSuccess(t('l.category-created-successfully'));
       }
       setShowModal(false);
       fetchCategories();
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     } finally {
       setSaving(false);
     }
@@ -92,11 +95,11 @@ export default function AdminCategories() {
     setActionId(cat.id);
     try {
       await categoryAPI.toggle(cat.id);
-      setSuccess(`Category ${cat.isActive ? 'deactivated' : 'activated'}`);
+      setSuccess(t(cat.isActive ? 'x.categoryOff' : 'x.categoryOn'));
       fetchCategories();
       setTimeout(() => setSuccess(''), 2000);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     } finally {
       setActionId(null);
     }
@@ -107,12 +110,12 @@ export default function AdminCategories() {
     setActionId(deleteConfirm.id);
     try {
       await categoryAPI.delete(deleteConfirm.id);
-      setSuccess('Category deleted');
+      setSuccess(t('l.category-deleted'));
       setDeleteConfirm(null);
       fetchCategories();
       setTimeout(() => setSuccess(''), 2000);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
       setDeleteConfirm(null);
     } finally {
       setActionId(null);
@@ -127,13 +130,13 @@ export default function AdminCategories() {
   };
 
   return (
-    <Layout role="admin" title="Manage Categories" subtitle={`${categories.length} categories`}>
+    <Layout role="admin" title={t('l.manage-categories')} subtitle={`${categories.length} categories`}>
       {error   && <div className="alert alert-danger   alert-dismissible">{error}  <button className="btn-close" onClick={() => setError('')}></button></div>}
       {success && <div className="alert alert-success  alert-dismissible">{success}<button className="btn-close" onClick={() => setSuccess('')}></button></div>}
 
       <div className="d-flex justify-content-end mb-4">
         <button className="btn btn-primary" onClick={openCreate}>
-          <i className="bi bi-plus-circle me-2"></i>Add Category
+          <i className="bi bi-plus-circle me-2"></i>{t('l.add-category')}
         </button>
       </div>
 
@@ -155,23 +158,23 @@ export default function AdminCategories() {
                       <div>
                         <div className="fw-bold" style={{ fontSize: '0.95rem' }}>{cat.name}</div>
                         <span className={`badge ${cat.isActive ? 'bg-success' : 'bg-secondary'}`} style={{ fontSize: '0.7rem' }}>
-                          {cat.isActive ? 'Active' : 'Inactive'}
+                          {cat.isActive ? t('l.active') : t('l.inactive')}
                         </span>
                       </div>
                     </div>
                     <div className="d-flex gap-1">
-                      <button className="btn btn-sm btn-outline-primary" title="Edit" onClick={() => openEdit(cat)}>
+                      <button className="btn btn-sm btn-outline-primary" title={t('l.edit')} onClick={() => openEdit(cat)}>
                         <i className="bi bi-pencil"></i>
                       </button>
                       <button
                         className={`btn btn-sm ${cat.isActive ? 'btn-outline-warning' : 'btn-outline-success'}`}
-                        title={cat.isActive ? 'Deactivate' : 'Activate'}
+                        title={cat.isActive ? t('l.deactivate') : t('l.activate')}
                         onClick={() => handleToggle(cat)}
                         disabled={actionId === cat.id}>
                         <i className={`bi ${cat.isActive ? 'bi-toggle-on' : 'bi-toggle-off'}`}></i>
                       </button>
                       {cat.complaintCount === 0 && (
-                        <button className="btn btn-sm btn-outline-danger" title="Delete"
+                        <button className="btn btn-sm btn-outline-danger" title={t('l.delete')}
                           onClick={() => setDeleteConfirm(cat)}
                           disabled={actionId === cat.id}>
                           <i className="bi bi-trash"></i>
@@ -184,7 +187,7 @@ export default function AdminCategories() {
                   )}
                   <div className="mb-2">
                     <span className="badge bg-light text-dark border" style={{ fontSize: '0.7rem' }}>
-                      <i className="bi bi-diagram-3 me-1"></i>{cat.departmentName || 'No department'}
+                      <i className="bi bi-diagram-3 me-1"></i>{cat.departmentName || t('l.no-department')}
                     </span>
                   </div>
                   <div className="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
@@ -208,36 +211,36 @@ export default function AdminCategories() {
               <div className="modal-header">
                 <h5 className="modal-title">
                   <i className={`bi ${editItem ? 'bi-pencil-square' : 'bi-plus-circle'} me-2 text-primary`}></i>
-                  {editItem ? 'Edit Category' : 'Create Category'}
+                  {editItem ? t('l.edit-category') : t('l.create-category')}
                 </h5>
                 <button className="btn-close" onClick={() => setShowModal(false)}></button>
               </div>
               <div className="modal-body">
                 <div className="mb-3">
-                  <label className="form-label fw-semibold">Category Name <span className="text-danger">*</span></label>
+                  <label className="form-label fw-semibold">{t('l.category-name')} <span className="text-danger">*</span></label>
                   <input type="text" className={`form-control ${formErrors.name ? 'is-invalid' : ''}`}
-                    placeholder="e.g. Road Damage" value={form.name}
+                    placeholder={t('l.e-g-road-damage')} value={form.name}
                     onChange={e => { setForm(f => ({ ...f, name: e.target.value })); setFormErrors(fe => ({ ...fe, name: '' })); }} />
                   {formErrors.name && <div className="invalid-feedback">{formErrors.name}</div>}
                 </div>
                 <div className="mb-3">
-                  <label className="form-label fw-semibold">Description</label>
+                  <label className="form-label fw-semibold">{t('l.description')}</label>
                   <textarea rows={3} className="form-control"
-                    placeholder="Brief description of this category..."
+                    placeholder={t('l.brief-description-of-this-category')}
                     value={form.description}
                     onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
                 </div>
                 <div className="mb-3">
-                  <label className="form-label fw-semibold">Department <span className="text-danger">*</span></label>
+                  <label className="form-label fw-semibold">{t('l.department')} <span className="text-danger">*</span></label>
                   <select className={`form-select ${formErrors.departmentId ? 'is-invalid' : ''}`}
                     value={form.departmentId}
                     onChange={e => { setForm(f => ({ ...f, departmentId: e.target.value })); setFormErrors(fe => ({ ...fe, departmentId: '' })); }}>
-                    <option value="">Select department...</option>
+                    <option value="">{t('l.select-department')}</option>
                     {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                   {formErrors.departmentId
                     ? <div className="invalid-feedback">{formErrors.departmentId}</div>
-                    : <small className="text-muted">Complaints in this category are auto-routed to the chosen department.</small>}
+                    : <small className="text-muted">{t('l.complaints-in-this-category-are-auto-routed-to-t')}</small>}
                 </div>
                 <div className="form-check form-switch">
                   <input className="form-check-input" type="checkbox" id="isActiveSwitch"
@@ -246,10 +249,11 @@ export default function AdminCategories() {
                   <label className="form-check-label" htmlFor="isActiveSwitch">Active (visible to citizens)</label>
                 </div>
               </div>
+              {editItem && <div className="px-3 pb-3"><SubcategoryManager categoryId={editItem.id} /></div>}
               <div className="modal-footer border-0">
-                <button className="btn btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
+                <button className="btn btn-secondary" onClick={() => setShowModal(false)}>{t('l.cancel')}</button>
                 <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                  {saving ? <><span className="spinner-border spinner-border-sm me-2"></span>Saving...</> : <><i className="bi bi-check2 me-2"></i>Save</>}
+                  {saving ? <><span className="spinner-border spinner-border-sm me-2"></span>{t('l.saving')}</> : <><i className="bi bi-check2 me-2"></i>{t('l.save')}</>}
                 </button>
               </div>
             </div>
@@ -263,19 +267,19 @@ export default function AdminCategories() {
           <div className="modal-dialog modal-dialog-centered">
             <div className="modal-content">
               <div className="modal-header border-0">
-                <h5 className="modal-title">Delete Category</h5>
+                <h5 className="modal-title">{t('l.delete-category')}</h5>
                 <button className="btn-close" onClick={() => setDeleteConfirm(null)}></button>
               </div>
               <div className="modal-body text-center py-3">
                 <i className="bi bi-trash-fill text-danger" style={{ fontSize: '3rem' }}></i>
-                <p className="mt-3">Delete category <strong>"{deleteConfirm.name}"</strong>?</p>
-                <small className="text-muted">This cannot be undone.</small>
+                <p className="mt-3">{t('l.delete-category-name-this-cannot-be-undone', { name: deleteConfirm.name })}</p>
+                <small className="text-muted">{t('l.this-cannot-be-undone')}</small>
               </div>
               <div className="modal-footer border-0">
-                <button className="btn btn-secondary" onClick={() => setDeleteConfirm(null)}>Cancel</button>
+                <button className="btn btn-secondary" onClick={() => setDeleteConfirm(null)}>{t('l.cancel')}</button>
                 <button className="btn btn-danger" onClick={handleDelete} disabled={actionId === deleteConfirm.id}>
                   {actionId === deleteConfirm.id ? <span className="spinner-border spinner-border-sm me-1"></span> : null}
-                  Delete
+                  {t('l.delete')}
                 </button>
               </div>
             </div>

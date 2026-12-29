@@ -2,9 +2,13 @@
 // Date / Time helpers
 // ============================================================
 
+// Dates follow the interface language (set by useI18n), so Tamil pages do not show English month names.
+let dateLocale = 'en-IN';
+export const setDateLocale = (lang) => { dateLocale = lang === 'ta' ? 'ta-IN' : 'en-IN'; };
+
 export const formatDate = (dateStr) => {
   if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-IN', {
+  return new Date(dateStr).toLocaleDateString(dateLocale, {
     year:   'numeric',
     month:  'short',
     day:    'numeric',
@@ -15,7 +19,7 @@ export const formatDate = (dateStr) => {
 
 export const formatDateShort = (dateStr) => {
   if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('en-IN', {
+  return new Date(dateStr).toLocaleDateString(dateLocale, {
     year:  'numeric',
     month: 'short',
     day:   'numeric',
@@ -60,7 +64,11 @@ export const getPriorityClass = (priority) => {
 // Error message extraction from Axios error
 // ============================================================
 
-export const getErrorMessage = (error) => {
+export const getErrorMessage = (error, t) => {
+  // The server never answered (offline, server down, CORS, timeout)
+  if (error && error.request && !error.response) {
+    return t ? t('common.offline') : 'The server could not be reached. Check your connection and try again.';
+  }
   // Validation error: data.data is { fieldName: "message", ... }
   if (error?.response?.data?.data &&
       typeof error.response.data.data === 'object' &&
@@ -71,9 +79,7 @@ export const getErrorMessage = (error) => {
   if (error?.response?.data?.message) {
     return error.response.data.message;
   }
-  // Network / timeout errors
-  if (error?.message) return error.message;
-  return 'An unexpected error occurred. Please try again.';
+  return t ? t('common.unexpected') : 'An unexpected error occurred. Please try again.';
 };
 
 // ============================================================

@@ -29,6 +29,8 @@ public class UserDetailsImpl implements UserDetails {
 
     private Collection<? extends GrantedAuthority> authorities;
 
+    private int tokenVersion;
+
     public static UserDetailsImpl build(User user) {
         List<GrantedAuthority> authorities = List.of(
                 new SimpleGrantedAuthority(user.getRole().getName())
@@ -40,7 +42,8 @@ public class UserDetailsImpl implements UserDetails {
                 Boolean.TRUE.equals(user.getIsActive()),
                 user.getDepartment() != null ? user.getDepartment().getId() : null,
                 user.getPassword(),
-                authorities
+                authorities,
+                user.getTokenVersion()
         );
     }
 

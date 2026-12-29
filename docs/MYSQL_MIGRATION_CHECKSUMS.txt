@@ -1,0 +1,6 @@
+# SHA-256 of the original MySQL Flyway scripts. They are byte-identical to the uploaded project and are NOT executed any more
+# (spring.flyway.locations=classpath:db/postgresql).
+4682f749bdf3fdfc78403e5c0934dfb1d6866df38c75486100658c863cfa5bda  V1__baseline.sql
+c63015583eeeea0f2cfee56b3611307fc95fd37c6fe97b2c5eb0d617d7a24634  V2__sla_notifications_audit.sql
+6719cb08b97c74f7243cfaf20582b757a7cd483fb55c2c2bb160a8f47b4a47b8  V3__location_community_retention.sql
+9196e7a54c81fc9828be7db68a01edd9baf70f74fc2190a387d9ebd28f6d5d9f  V4__token_refresh_revocation.sql

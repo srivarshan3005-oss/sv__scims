@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '../../components/common/Layout';
 import { profileAPI } from '../../api';
-import { getErrorMessage, formatDate, getImageUrl } from '../../utils/helpers';
+import SecureImage from '../../components/common/SecureImage';
+import { getErrorMessage, formatDate } from '../../utils/helpers';
+import { useI18n } from '../../i18n/I18n';
 
 export default function ProfilePage() {
+  const { t } = useI18n();
   const [profile, setProfile]   = useState(null);
   const [loading, setLoading]   = useState(true);
   const [saving, setSaving]     = useState(false);
@@ -21,9 +24,9 @@ export default function ProfilePage() {
         setProfile(p);
         setForm({ fullName: p.fullName || '', phone: p.phone || '', address: p.address || '' });
       })
-      .catch(err => setError(getErrorMessage(err)))
+      .catch(err => setError(getErrorMessage(err, t)))
       .finally(() => setLoading(false));
-  }, []);
+  }, [t]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -33,8 +36,8 @@ export default function ProfilePage() {
 
   const validate = () => {
     const errs = {};
-    if (!form.fullName.trim()) errs.fullName = 'Full name is required';
-    if (form.phone && !/^[0-9]{10}$/.test(form.phone)) errs.phone = 'Phone must be 10 digits';
+    if (!form.fullName.trim()) errs.fullName = t('l.full-name-is-required');
+    if (form.phone && !/^[0-9]{10}$/.test(form.phone)) errs.phone = t('l.phone-must-be-10-digits');
     return errs;
   };
 
@@ -47,10 +50,10 @@ export default function ProfilePage() {
       const res = await profileAPI.update(form);
       setProfile(res.data.data);
       setEditMode(false);
-      setSuccess('Profile updated successfully!');
+      setSuccess(t('l.profile-updated-successfully'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     } finally {
       setSaving(false);
     }
@@ -59,7 +62,7 @@ export default function ProfilePage() {
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { setError('Image must be under 5MB'); return; }
+    if (file.size > 5 * 1024 * 1024) { setError(t('l.image-must-be-under-5mb')); return; }
     setImgLoading(true);
     setError(''); setSuccess('');
     try {
@@ -67,17 +70,17 @@ export default function ProfilePage() {
       fd.append('image', file);
       const res = await profileAPI.uploadImage(fd);
       setProfile(res.data.data);
-      setSuccess('Profile photo updated!');
+      setSuccess(t('l.profile-photo-updated'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     } finally {
       setImgLoading(false);
     }
   };
 
   if (loading) return (
-    <Layout role="citizen" title="My Profile">
+    <Layout role="citizen" title={t('l.my-profile')}>
       <div className="d-flex justify-content-center py-5">
         <div className="spinner-border text-primary"></div>
       </div>
@@ -85,7 +88,7 @@ export default function ProfilePage() {
   );
 
   return (
-    <Layout role="citizen" title="My Profile" subtitle="Manage your account information">
+    <Layout role="citizen" title={t('l.my-profile')} subtitle="Manage your account information">
       {error   && <div className="alert alert-danger   alert-dismissible"><i className="bi bi-exclamation-circle me-2"></i>{error}  <button className="btn-close" onClick={() => setError('')}></button></div>}
       {success && <div className="alert alert-success  alert-dismissible"><i className="bi bi-check-circle me-2"></i>{success}<button className="btn-close" onClick={() => setSuccess('')}></button></div>}
 
@@ -97,9 +100,9 @@ export default function ProfilePage() {
               {/* Avatar */}
               <div style={{ position: 'relative', display: 'inline-block', marginBottom: '1rem' }}>
                 {profile?.profileImage ? (
-                  <img src={getImageUrl(profile.profileImage)} alt="Profile"
+                  <SecureImage key={profile.profileImage} path={`/files/profile/${profile.id}`} alt={t('l.profile')}
                     style={{ width: 100, height: 100, borderRadius: '50%', objectFit: 'cover', border: '3px solid #e2e8f0' }}
-                    onError={e => { e.target.style.display = 'none'; }} />
+                    />
                 ) : (
                   <div style={{ width: 100, height: 100, borderRadius: '50%', background: '#2563eb', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', fontWeight: 700 }}>
                     {profile?.fullName?.[0]?.toUpperCase() || 'U'}
@@ -122,16 +125,16 @@ export default function ProfilePage() {
               <hr />
               <div className="text-start">
                 <div className="d-flex justify-content-between py-1">
-                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>Total Complaints</span>
+                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>{t('l.total-complaints')}</span>
                   <strong>{profile?.totalComplaints ?? 0}</strong>
                 </div>
                 <div className="d-flex justify-content-between py-1">
-                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>Member Since</span>
+                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>{t('l.member-since')}</span>
                   <strong style={{ fontSize: '0.8rem' }}>{formatDate(profile?.createdAt).split(',')[0]}</strong>
                 </div>
                 <div className="d-flex justify-content-between py-1">
-                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>Account Status</span>
-                  <span className="badge bg-success">Active</span>
+                  <span className="text-muted" style={{ fontSize: '0.8rem' }}>{t('l.account-status')}</span>
+                  <span className="badge bg-success">{t('l.active')}</span>
                 </div>
               </div>
             </div>
@@ -142,10 +145,10 @@ export default function ProfilePage() {
         <div className="col-lg-8">
           <div className="card">
             <div className="card-header d-flex justify-content-between align-items-center">
-              <div><i className="bi bi-person-gear text-primary me-2"></i>Personal Information</div>
+              <div><i className="bi bi-person-gear text-primary me-2"></i>{t('l.personal-information')}</div>
               {!editMode && (
                 <button className="btn btn-sm btn-outline-primary" onClick={() => setEditMode(true)}>
-                  <i className="bi bi-pencil me-1"></i>Edit
+                  <i className="bi bi-pencil me-1"></i>{t('l.edit')}
                 </button>
               )}
             </div>
@@ -153,13 +156,13 @@ export default function ProfilePage() {
               {!editMode ? (
                 <div className="row g-3">
                   {[
-                    ['Full Name', profile?.fullName, 'bi-person'],
-                    ['Email Address', profile?.email, 'bi-envelope'],
-                    ['Phone Number', profile?.phone || '—', 'bi-telephone'],
-                    ['Address', profile?.address || '—', 'bi-geo-alt'],
+                    [t('l.full-name'), profile?.fullName, 'bi-person'],
+                    [t('l.email-address'), profile?.email, 'bi-envelope'],
+                    [t('l.phone-number'), profile?.phone || '—', 'bi-telephone'],
+                    [t('l.address'), profile?.address || '—', 'bi-geo-alt'],
                   ].map(([label, value, icon]) => (
                     <div className="col-sm-6" key={label}>
-                      <div className="p-3 rounded" style={{ background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                      <div className="p-3 rounded" style={{ background: 'var(--glass)', border: '1px solid var(--line)' }}>
                         <div className="d-flex align-items-center gap-2 mb-1">
                           <i className={`bi ${icon} text-muted`} style={{ fontSize: '0.85rem' }}></i>
                           <span className="text-muted" style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</span>
@@ -172,35 +175,35 @@ export default function ProfilePage() {
               ) : (
                 <div>
                   <div className="mb-3">
-                    <label className="form-label">Full Name <span className="text-danger">*</span></label>
+                    <label className="form-label">{t('l.full-name')} <span className="text-danger">*</span></label>
                     <input type="text" name="fullName"
                       className={`form-control ${formErrors.fullName ? 'is-invalid' : ''}`}
                       value={form.fullName} onChange={handleChange} />
                     {formErrors.fullName && <div className="invalid-feedback">{formErrors.fullName}</div>}
                   </div>
                   <div className="mb-3">
-                    <label className="form-label">Email Address</label>
+                    <label className="form-label">{t('l.email-address')}</label>
                     <input type="email" className="form-control" value={profile?.email} disabled />
-                    <div className="form-text">Email cannot be changed</div>
+                    <div className="form-text">{t('l.email-cannot-be-changed')}</div>
                   </div>
                   <div className="mb-3">
-                    <label className="form-label">Phone Number</label>
+                    <label className="form-label">{t('l.phone-number')}</label>
                     <input type="tel" name="phone"
                       className={`form-control ${formErrors.phone ? 'is-invalid' : ''}`}
-                      placeholder="10-digit number" value={form.phone} onChange={handleChange} />
+                      placeholder={t('l.10-digit-number')} value={form.phone} onChange={handleChange} />
                     {formErrors.phone && <div className="invalid-feedback">{formErrors.phone}</div>}
                   </div>
                   <div className="mb-4">
-                    <label className="form-label">Address</label>
+                    <label className="form-label">{t('l.address')}</label>
                     <textarea name="address" rows={3} className="form-control"
-                      placeholder="Your residential address" value={form.address} onChange={handleChange} />
+                      placeholder={t('l.your-residential-address')} value={form.address} onChange={handleChange} />
                   </div>
                   <div className="d-flex gap-2">
                     <button className="btn btn-primary px-4" onClick={handleSave} disabled={saving}>
-                      {saving ? <><span className="spinner-border spinner-border-sm me-2"></span>Saving...</> : <><i className="bi bi-check2 me-2"></i>Save Changes</>}
+                      {saving ? <><span className="spinner-border spinner-border-sm me-2"></span>{t('l.saving')}</> : <><i className="bi bi-check2 me-2"></i>{t('l.save-changes')}</>}
                     </button>
                     <button className="btn btn-outline-secondary" onClick={() => { setEditMode(false); setFormErrors({}); }}>
-                      Cancel
+                      {t('l.cancel')}
                     </button>
                   </div>
                 </div>

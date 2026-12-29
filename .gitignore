@@ -1,0 +1,35 @@
+﻿# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Build output and caches
+node_modules/
+frontend/build/
+frontend/dist/
+backend/target/
+.run/
+coverage/
+*.log
+
+# User uploads and backups
+backend/uploads/
+uploads/
+backups/
+*.backup
+*.bak
+
+# IDE files
+.idea/
+.vscode/
+
+# Local migration reports
+backend/migration-report.txt
+
+!frontend/.env.development

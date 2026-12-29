@@ -15,7 +15,7 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 40, message = "Password must be between 6 and 40 characters")
+    @Size(min = 10, max = 64, message = "Password must be between 10 and 64 characters")
     @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$",
              message = "Password must contain at least one uppercase, one lowercase, and one digit")
     private String password;
@@ -25,4 +25,7 @@ public class RegisterRequest {
 
     @Size(max = 500, message = "Address too long")
     private String address;
+    /** en or ta; anything else is stored as en. */
+    @Size(max = 5)
+    private String preferredLanguage;
 }

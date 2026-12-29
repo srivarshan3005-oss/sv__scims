@@ -24,6 +24,8 @@ import org.springframework.test.context.TestPropertySource;
     "spring.jpa.hibernate.ddl-auto=create-drop",
     "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
     "spring.sql.init.mode=never",
+    "spring.flyway.enabled=false",
+    "app.ratelimit.enabled=false",
     "app.jwt.secret=TestSecretKeyForUnitTests1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefg",
     "app.jwt.expiration=3600000",
     "app.cors.allowed-origins=http://localhost:3000",

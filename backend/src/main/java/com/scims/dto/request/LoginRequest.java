@@ -13,4 +13,7 @@ public class LoginRequest {
 
     @NotBlank(message = "Password is required")
     private String password;
+
+    /** Which sign-in page was used: CITIZEN, ADMIN or SUB_ADMIN. Optional; when present the account must match it. */
+    private String portal;
 }

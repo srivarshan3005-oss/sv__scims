@@ -54,6 +54,22 @@ public class User {
     @OneToMany(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private List<Complaint> complaints;
 
+    /** Incremented to invalidate every access token issued before (logout-all, password change). */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
+    @Column(name = "preferred_language", nullable = false, length = 5)
+    private String preferredLanguage;
+
+    @Column(name = "email_verified", nullable = false)
+    private Boolean emailVerified;
+
+    @Column(name = "last_login_at")
+    private LocalDateTime lastLoginAt;
+
+    @Column(name = "deactivated_at")
+    private LocalDateTime deactivatedAt;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
@@ -65,6 +81,8 @@ public class User {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
         if (isActive == null) isActive = true;
+        if (preferredLanguage == null) preferredLanguage = "en";
+        if (emailVerified == null) emailVerified = false;
     }
 
     @PreUpdate
