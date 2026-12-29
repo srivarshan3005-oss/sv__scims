@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../utils/AuthContext';
+import { useI18n } from '../../i18n/I18n';
 
 // Single source of truth for "where does this role land" — used by every
 // guard below and by PublicRoute, so a misrouted role (e.g. a Sub Admin
@@ -15,13 +16,14 @@ export function homeRouteFor({ isAdmin, isSubAdmin, isCitizen }) {
 
 export const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
 
   if (loading) {
     return (
       <div className="loading-overlay">
         <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">{t('common.loading')}</span>
         </div>
       </div>
     );
@@ -47,7 +49,7 @@ export const AdminRoute = ({ children }) => {
     );
   }
 
-  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!user) return <Navigate to="/admin/login" state={{ from: location }} replace />;
   if (!isAdmin) return <Navigate to={homeRouteFor(auth)} replace />;
 
   return children;
@@ -66,7 +68,7 @@ export const CitizenRoute = ({ children }) => {
     );
   }
 
-  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!user) return <Navigate to="/citizen/login" state={{ from: location }} replace />;
   if (!isCitizen) return <Navigate to={homeRouteFor(auth)} replace />;
 
   return children;
@@ -85,7 +87,7 @@ export const SubAdminRoute = ({ children }) => {
     );
   }
 
-  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+  if (!user) return <Navigate to="/subadmin/login" state={{ from: location }} replace />;
   if (!isSubAdmin) return <Navigate to={homeRouteFor(auth)} replace />;
 
   return children;

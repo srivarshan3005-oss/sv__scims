@@ -8,4 +8,7 @@ import com.scims.dto.response.UserResponse;
 public interface AuthService {
     JwtResponse login(LoginRequest request);
     UserResponse register(RegisterRequest request);
+    JwtResponse refresh(String refreshToken);
+    void logout(String refreshToken);
+    void logoutAll(Long userId, String email);
 }

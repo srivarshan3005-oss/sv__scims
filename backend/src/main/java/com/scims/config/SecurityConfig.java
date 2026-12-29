@@ -11,6 +11,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -64,7 +65,7 @@ public class SecurityConfig {
         config.setAllowedOrigins(List.of(allowedOrigins.split(",")));
         config.setAllowedMethods(
             Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        config.setAllowedHeaders(List.of("*"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
         config.setAllowCredentials(true);
         config.setMaxAge(3600L);
 
@@ -78,21 +79,28 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(AbstractHttpConfigurer::disable)
+            .headers(h -> h
+                .contentTypeOptions(Customizer.withDefaults())
+                .frameOptions(f -> f.deny())
+                .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                .httpStrictTransportSecurity(x -> x.includeSubDomains(true).maxAgeInSeconds(31536000)))
             .exceptionHandling(ex -> ex.authenticationEntryPoint(jwtAuthEntryPoint))
             .sessionManagement(sess ->
                 sess.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 // Public endpoints — no token required
                 .requestMatchers("/auth/**").permitAll()
+                // Privacy-safe aggregates and published announcements only (see PublicController)
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/public/**").permitAll()
 
                 // Uploaded files served publicly so images display in browser
-                .requestMatchers("/uploads/**").permitAll()
 
                 // /categories/active is used by both CITIZEN (ComplaintForm) and ADMIN.
                 // Declared BEFORE /categories/** so it is not caught by the ADMIN-only rule below.
                 // Requires authentication so the JWT filter fires for @AuthenticationPrincipal
                 // to work on other endpoints within the same request chain.
-                .requestMatchers("/categories/active").authenticated()
+                .requestMatchers("/categories/active", "/categories/subcategories").authenticated()
 
                 // Admin-only endpoints (Super Admin)
                 .requestMatchers("/admin/**").hasRole("ADMIN")

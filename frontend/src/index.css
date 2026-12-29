@@ -363,3 +363,11 @@ body {
   background: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
 }
+
+/* Narrow screens: let the main column shrink and wrap instead of scrolling the whole page sideways. */
+.main-content { min-width: 0; }
+@media (max-width: 768px) {
+  .content-header { flex-wrap: wrap; gap: .5rem; }
+  .content-header > .d-flex, .content-header > .d-flex > div { min-width: 0; }
+  .content-body { overflow-wrap: anywhere; }
+}

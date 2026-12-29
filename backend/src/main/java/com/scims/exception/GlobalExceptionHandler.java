@@ -34,10 +34,37 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    /**
+     * An authenticated user who is not allowed to do something is a 403, not a 401: the frontend signs the user
+     * out on every 401, so answering 401 here used to log people out for clicking a link to someone else's record.
+     */
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<ApiResponse<Void>> handleUnauthorized(UnauthorizedException ex) {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    @ExceptionHandler({org.springframework.orm.ObjectOptimisticLockingFailureException.class,
+            org.springframework.dao.DataIntegrityViolationException.class})
+    public ResponseEntity<ApiResponse<Void>> handleConflict(Exception ex) {
+        log.warn("Conflict: {}", ex.getClass().getSimpleName());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error("This record was changed by someone else or already exists. Please reload and try again."));
+    }
+
+    /** Malformed JSON / wrong parameter types. GeoValidator's IllegalArgumentException messages are user-safe and are returned as-is. */
+    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.http.converter.HttpMessageNotReadableException.class,
+            IllegalArgumentException.class})
+    public ResponseEntity<ApiResponse<Void>> handleMalformed(Exception ex) {
+        String msg = ex instanceof IllegalArgumentException && ex.getMessage() != null && !(ex instanceof org.springframework.web.method.annotation.MethodArgumentTypeMismatchException)
+                ? ex.getMessage() : "The request could not be understood. Check the values you sent.";
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error(msg));
+    }
+
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTooMany(TooManyRequestsException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(ApiResponse.error(ex.getMessage()));
     }
 
     @ExceptionHandler(BadCredentialsException.class)

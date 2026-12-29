@@ -1,0 +1,27 @@
+# Optional: PostgreSQL + backend in containers. Copy .env.example to .env first and fill in every value.
+# Start:  docker compose up --build        Stop: docker compose down        (data lives in the "scims-pg" volume)
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${DB_NAME:-scims_db}
+      POSTGRES_USER: ${DB_USERNAME:-scims}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - scims-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-scims_db}
+    ports:
+      - "8080:8080"
+volumes:
+  scims-pg:

@@ -1,213 +1,118 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useI18n } from '../i18n/I18n';
+import { useTheme } from '../theme/ThemeContext';
 
-const features = [
-  { icon: 'bi-file-earmark-text', title: 'Submit Complaints', desc: 'File complaints easily with photo evidence and precise location details.' },
-  { icon: 'bi-geo-alt',           title: 'Track in Real-Time', desc: 'Monitor your complaint status from submission to resolution.' },
-  { icon: 'bi-shield-check',      title: 'Secure & Private',   desc: 'JWT-secured platform ensuring your data is always protected.' },
-  { icon: 'bi-speedometer2',      title: 'Fast Resolution',    desc: 'Admin team responds promptly with updates at every stage.' },
-  { icon: 'bi-people',            title: 'Community Driven',   desc: 'Citizens and administrators working together for a better city.' },
-  { icon: 'bi-graph-up',          title: 'Full Transparency',  desc: 'Complete status history so you always know what\'s happening.' },
+const FEATURES = [
+  ['bi-clipboard2-check', 1], ['bi-diagram-3', 2], ['bi-geo-alt', 3],
+  ['bi-shield-lock', 4], ['bi-bar-chart-line', 5], ['bi-translate', 6],
 ];
-
-const categories = [
-  { icon: 'bi-cone-striped',   name: 'Road Damage',     color: '#ef4444' },
-  { icon: 'bi-trash3',         name: 'Garbage',         color: '#f97316' },
-  { icon: 'bi-droplet',        name: 'Water Leakage',   color: '#3b82f6' },
-  { icon: 'bi-lightbulb',      name: 'Streetlight',     color: '#eab308' },
-  { icon: 'bi-water',          name: 'Drainage',        color: '#06b6d4' },
-  { icon: 'bi-shield-exclamation', name: 'Public Safety', color: '#8b5cf6' },
-  { icon: 'bi-exclamation-triangle', name: 'Illegal Dumping', color: '#ec4899' },
-  { icon: 'bi-three-dots',     name: 'Other',           color: '#64748b' },
+const PORTALS = [
+  ['citizen', 'bi-person-circle', '/citizen/login', '/citizen/register', 'portal.createAccount'],
+  ['admin', 'bi-shield-lock', '/admin/login', '/admin/enroll', 'portal.enrollLink'],
+  ['subadmin', 'bi-diagram-3', '/subadmin/login', '/subadmin/enroll', 'portal.enrollLink'],
 ];
-
-const steps = [
-  { step: '01', title: 'Register Account', desc: 'Create your free citizen account in under a minute.' },
-  { step: '02', title: 'Submit Complaint',  desc: 'Describe the issue, add location and attach a photo.' },
-  { step: '03', title: 'Get Assigned',      desc: 'Admin reviews and assigns to the right department.' },
-  { step: '04', title: 'Issue Resolved',    desc: 'Receive status updates until the issue is fixed.' },
-];
+const STEPS = [['01', 'how.1'], ['02', 'how.2'], ['03', 'how.3']];
 
 export default function LandingPage() {
+  const { t, lang, setLang } = useI18n();
+  const { update, resolvedMode } = useTheme();
+
   return (
-    <div>
-      {/* Navbar */}
-      <nav className="navbar navbar-expand-lg navbar-dark" style={{ background: 'rgba(15,23,42,0.95)', backdropFilter: 'blur(10px)', position: 'sticky', top: 0, zIndex: 200 }}>
-        <div className="container">
-          <Link className="navbar-brand" to="/">
-            <i className="bi bi-building me-2"></i>SCIMS<span>.</span>
-          </Link>
-          <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-            <span className="navbar-toggler-icon"></span>
-          </button>
-          <div className="collapse navbar-collapse" id="navbarNav">
-            <ul className="navbar-nav ms-auto align-items-center gap-2">
-              <li className="nav-item"><a className="nav-link" href="#features">Features</a></li>
-              <li className="nav-item"><a className="nav-link" href="#categories">Categories</a></li>
-              <li className="nav-item"><a className="nav-link" href="#how-it-works">How It Works</a></li>
-              <li className="nav-item">
-                <Link className="btn btn-outline-light btn-sm me-2" to="/login">Login</Link>
-              </li>
-              <li className="nav-item">
-                <Link className="btn btn-primary btn-sm" to="/register">Register Free</Link>
-              </li>
-            </ul>
-          </div>
+    <div className="lp">
+      <header className="lp-nav glass">
+        <Link to="/" className="lp-brand"><i className="bi bi-buildings"></i>SCIMS<span>.</span></Link>
+        <nav className="lp-links" aria-label={t('landing.sections')}>
+          <a href="#features">{t('nav.features')}</a><a href="#how">{t('nav.how')}</a>
+          <a href="#security">{t('nav.security')}</a><a href="#faq">{t('nav.faq')}</a>
+        </nav>
+        <div className="d-flex gap-2 align-items-center">
+          <button className="icon-btn" type="button" aria-label={t('nav.switchLang')} onClick={() => setLang(lang === 'en' ? 'ta' : 'en')}>
+            <span style={{ fontSize: '.8rem', fontWeight: 700 }}>{lang === 'en' ? 'த' : 'EN'}</span></button>
+          <button className="icon-btn" type="button" aria-label={t('nav.toggleMode')}
+            onClick={() => update({ mode: resolvedMode === 'dark' ? 'light' : 'dark' })}>
+            <i className={`bi ${resolvedMode === 'dark' ? 'bi-sun' : 'bi-moon-stars'}`}></i></button>
+          <Link to="/login" className="btn btn-ghost btn-sm d-none d-sm-inline-block">{t('nav.login')}</Link>
+          <Link to="/citizen/register" className="btn btn-primary btn-sm">{t('nav.register')}</Link>
         </div>
-      </nav>
+      </header>
 
-      {/* Hero */}
-      <section className="hero-section">
-        <div className="container position-relative" style={{ zIndex: 1 }}>
-          <div className="row align-items-center min-vh-80">
-            <div className="col-lg-6">
-              <span className="badge mb-3" style={{ background: 'rgba(96,165,250,0.2)', color: '#93c5fd', padding: '0.5rem 1rem', borderRadius: '9999px', fontSize: '0.8rem', fontWeight: 600 }}>
-                🏙️ Smart City Platform
-              </span>
-              <h1 className="display-4 fw-bold mb-4" style={{ lineHeight: 1.15 }}>
-                Report City Issues.<br />
-                <span style={{ color: '#60a5fa' }}>Get Them Fixed.</span>
-              </h1>
-              <p className="lead mb-4" style={{ color: '#94a3b8', fontSize: '1.1rem' }}>
-                The Smart Community Issue Management System connects citizens with administrators to resolve road damage, garbage, water leakage, streetlight failures and more — transparently and efficiently.
-              </p>
-              <div className="d-flex gap-3 flex-wrap">
-                <Link to="/register" className="btn btn-primary btn-lg px-4">
-                  <i className="bi bi-person-plus me-2"></i>Get Started Free
-                </Link>
-                <Link to="/login" className="btn btn-outline-light btn-lg px-4">
-                  <i className="bi bi-box-arrow-in-right me-2"></i>Sign In
-                </Link>
-              </div>
-              <div className="d-flex gap-4 mt-4">
-                {[['500+','Complaints Resolved'],['98%','Satisfaction Rate'],['24h','Avg Response Time']].map(([val, label]) => (
-                  <div key={label}>
-                    <div style={{ fontSize: '1.5rem', fontWeight: 700, color: '#60a5fa' }}>{val}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="col-lg-6 d-none d-lg-flex justify-content-center">
-              <div style={{ position: 'relative', width: 420 }}>
-                <div style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '1.25rem', padding: '1.5rem', backdropFilter: 'blur(10px)' }}>
-                  <div className="d-flex align-items-center gap-2 mb-3">
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#ef4444' }}></div>
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#eab308' }}></div>
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#22c55e' }}></div>
-                    <span style={{ color: '#64748b', fontSize: '0.8rem', marginLeft: 8 }}>complaint-tracker.app</span>
-                  </div>
-                  {[
-                    { id: '#1042', title: 'Pothole on Main St', status: 'IN PROGRESS', color: '#3b82f6' },
-                    { id: '#1038', title: 'Broken Streetlight', status: 'RESOLVED',    color: '#22c55e' },
-                    { id: '#1045', title: 'Water Pipe Burst',   status: 'PENDING',     color: '#eab308' },
-                  ].map(item => (
-                    <div key={item.id} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: '0.625rem', padding: '0.75rem 1rem', marginBottom: '0.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div>
-                        <div style={{ color: '#94a3b8', fontSize: '0.7rem' }}>{item.id}</div>
-                        <div style={{ color: '#e2e8f0', fontSize: '0.85rem', fontWeight: 500 }}>{item.title}</div>
-                      </div>
-                      <span style={{ background: `${item.color}22`, color: item.color, padding: '0.2rem 0.6rem', borderRadius: '9999px', fontSize: '0.7rem', fontWeight: 600 }}>{item.status}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+      <main>
+        <section className="lp-section lp-hero">
+          <div>
+            <span className="lp-badge glass"><i className="bi bi-stars" style={{ color: 'var(--accent)' }}></i>{t('hero.badge')}</span>
+            <h1 className="lp-title"><em>{t('hero.title')}</em></h1>
+            <p className="lp-sub">{t('hero.sub')}</p>
+            <div className="d-flex gap-2 flex-wrap mt-4">
+              <Link to="/citizen/register" className="btn btn-primary btn-lg">{t('hero.cta1')} <i className="bi bi-arrow-right ms-1"></i></Link>
+              <Link to="/login" className="btn btn-ghost btn-lg">{t('hero.cta2')}</Link>
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section id="features" style={{ background: '#0f172a', padding: '5rem 0' }}>
-        <div className="container">
-          <div className="text-center mb-5">
-            <h2 className="fw-bold text-white mb-3">Everything You Need</h2>
-            <p style={{ color: '#64748b' }}>A complete platform for citizens and administrators</p>
+          {/* Representative preview built from the real status vocabulary; no fabricated statistics. */}
+          <div className="lp-stack" aria-hidden="true">
+            <div className="glass lp-float a">
+              <div className="d-flex justify-content-between mb-2"><strong>{t('landing.mockTimeline')}</strong><i className="bi bi-three-dots"></i></div>
+              {[['PENDING', 'badge-pending'], ['IN_PROGRESS', 'badge-in_progress'], ['RESOLVED', 'badge-resolved']].map(([s, c]) => (
+                <div key={s} className="d-flex align-items-center gap-2 mb-2"><span className={`status-badge ${c}`}>{s.replace('_', ' ')}</span>
+                  <div style={{ flex: 1, height: 6, borderRadius: 6, background: 'var(--line)' }}></div></div>))}
+            </div>
+            <div className="glass lp-float b"><i className="bi bi-geo-alt-fill" style={{ color: 'var(--accent)' }}></i> {t('landing.mockLocation')}</div>
+            <div className="glass lp-float c"><i className="bi bi-bell-fill" style={{ color: 'var(--accent)' }}></i> {t('landing.mockNotify')}</div>
           </div>
-          <div className="row g-4">
-            {features.map((f) => (
-              <div key={f.title} className="col-md-6 col-lg-4">
-                <div className="feature-card h-100">
-                  <div className="feature-icon"><i className={`bi ${f.icon}`}></i></div>
-                  <h5 className="fw-bold mb-2">{f.title}</h5>
-                  <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>{f.desc}</p>
+        </section>
+
+        <section id="portals" className="lp-section" aria-labelledby="portals-h">
+          <h2 className="lp-h2 display-font" id="portals-h">{t('portal.chooseTitle')}</h2>
+          <div className="lp-grid">
+            {PORTALS.map(([key, icon, login, create, createKey]) => (
+              <article key={key} className="glass lp-feature">
+                <div className="lp-ico"><i className={`bi ${icon}`} aria-hidden="true"></i></div>
+                <h3 className="h6 fw-bold">{t(`portal.${key}`)}</h3>
+                <p className="text-muted">{t(`portal.${key}.desc`)}</p>
+                <div className="d-flex gap-2 flex-wrap">
+                  <Link to={login} className="btn btn-primary btn-sm">{t('auth.signin')}</Link>
+                  <Link to={create} className="btn btn-ghost btn-sm">{t(createKey)}</Link>
                 </div>
-              </div>
-            ))}
+              </article>))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Categories */}
-      <section id="categories" style={{ background: '#1e293b', padding: '5rem 0' }}>
-        <div className="container">
-          <div className="text-center mb-5">
-            <h2 className="fw-bold text-white mb-3">Complaint Categories</h2>
-            <p style={{ color: '#64748b' }}>We handle all types of community issues</p>
+        <section id="features" className="lp-section">
+          <h2 className="lp-h2 display-font">{t('feat.title')}</h2>
+          <div className="lp-grid">
+            {FEATURES.map(([icon, n]) => (
+              <article key={n} className="glass lp-feature">
+                <div className="lp-ico"><i className={`bi ${icon}`}></i></div>
+                <h3 className="h6 fw-bold">{t(`feat.${n}.t`)}</h3>
+                <p className="mb-0 text-muted">{t(`feat.${n}.d`)}</p>
+              </article>))}
           </div>
-          <div className="row g-3">
-            {categories.map((c) => (
-              <div key={c.name} className="col-6 col-md-3">
-                <div style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '0.75rem', padding: '1.25rem', textAlign: 'center', transition: 'all 0.2s' }}
-                  className="cursor-pointer"
-                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}>
-                  <div style={{ fontSize: '1.75rem', color: c.color, marginBottom: '0.5rem' }}>
-                    <i className={`bi ${c.icon}`}></i>
-                  </div>
-                  <div style={{ color: '#e2e8f0', fontWeight: 500, fontSize: '0.875rem' }}>{c.name}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* How It Works */}
-      <section id="how-it-works" style={{ background: '#0f172a', padding: '5rem 0' }}>
-        <div className="container">
-          <div className="text-center mb-5">
-            <h2 className="fw-bold text-white mb-3">How It Works</h2>
-            <p style={{ color: '#64748b' }}>Simple 4-step process to get your issue resolved</p>
+        <section id="how" className="lp-section">
+          <h2 className="lp-h2 display-font">{t('how.title')}</h2>
+          <div className="lp-grid">
+            {STEPS.map(([n, k]) => (
+              <div key={n} className="glass lp-feature"><div className="lp-step-n">{n}</div>
+                <h3 className="h5 fw-bold">{t(k)}</h3><p className="mb-0 text-muted">{t(`${k}d`)}</p></div>))}
           </div>
-          <div className="row g-4">
-            {steps.map((s, i) => (
-              <div key={s.step} className="col-md-6 col-lg-3">
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'rgba(37,99,235,0.2)', border: '2px solid rgba(37,99,235,0.4)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem', fontWeight: 700, color: '#60a5fa', marginBottom: '1rem' }}>
-                    {s.step}
-                  </div>
-                  <h5 className="text-white fw-bold mb-2">{s.title}</h5>
-                  <p style={{ color: '#64748b', fontSize: '0.875rem' }}>{s.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA */}
-      <section style={{ background: 'linear-gradient(135deg, #2563eb, #1e40af)', padding: '4rem 0' }}>
-        <div className="container text-center">
-          <h2 className="fw-bold text-white mb-3">Ready to Report an Issue?</h2>
-          <p className="text-white-50 mb-4">Join thousands of citizens making their community better.</p>
-          <Link to="/register" className="btn btn-light btn-lg px-5">
-            <i className="bi bi-person-plus me-2"></i>Create Free Account
-          </Link>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer style={{ background: '#0f172a', borderTop: '1px solid rgba(255,255,255,0.06)', padding: '2rem 0' }}>
-        <div className="container text-center">
-          <div className="fw-bold text-white mb-1">
-            <i className="bi bi-building me-2 text-primary"></i>SCIMS
+        <section id="security" className="lp-section">
+          <div className="glass p-4 p-md-5">
+            <h2 className="lp-h2 display-font mb-3"><i className="bi bi-shield-check me-2" style={{ color: 'var(--accent)' }}></i>{t('sec.title')}</h2>
+            <p className="text-muted mb-0" style={{ maxWidth: '44rem' }}>{t('sec.d')}</p>
           </div>
-          <p style={{ color: '#475569', fontSize: '0.8rem', margin: 0 }}>
-            Smart Community Issue Management System &copy; {new Date().getFullYear()}
-          </p>
-        </div>
-      </footer>
+        </section>
+
+        <section id="faq" className="lp-section lp-faq" style={{ maxWidth: 820 }}>
+          <h2 className="lp-h2 display-font">{t('faq.title')}</h2>
+          {[1, 2, 3].map(n => (
+            <details key={n} className="glass"><summary>{t(`faq.${n}q`)}</summary><p className="mt-2 mb-0 text-muted">{t(`faq.${n}a`)}</p></details>))}
+        </section>
+      </main>
+
+      <footer className="lp-footer">© {new Date().getFullYear()} SCIMS · {t('footer.rights')} · <Link to="/area-summary">{t('landing.areaSummary')}</Link></footer>
     </div>
   );
 }

@@ -47,6 +47,40 @@ public class Complaint {
     @Column(name = "gps_accuracy")
     private Double gpsAccuracy;
 
+    // Where the coordinates came from: GPS (device reading), MANUAL (pin placed on the map) or
+    // GPS_ADJUSTED (device reading that the citizen then moved). Null when there are no coordinates.
+    @Column(name = "location_source", length = 20)
+    private String locationSource;
+
+    // When the GPS fix was taken (server time for manual pins). Null for rows created before V3.
+    @Column(name = "location_captured_at")
+    private LocalDateTime locationCapturedAt;
+
+    @Column(name = "landmark", length = 150)
+    private String landmark;
+
+    /** Address details from reverse geocoding or search. Null when the provider did not return them; never invented. */
+    @Column(name = "subcategory_id")
+    private Long subcategoryId;
+
+    @Column(name = "locality", length = 120)
+    private String locality;
+
+    @Column(name = "postal_code", length = 12)
+    private String postalCode;
+
+    @Column(name = "geocode_provider", length = 30)
+    private String geocodeProvider;
+
+    // Set by the retention/archival controls; archived complaints are hidden from operational lists, never deleted.
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
+
+    // Optimistic locking: two staff editing the same complaint at once get a 409 instead of silently overwriting.
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -78,6 +112,28 @@ public class Complaint {
                cascade = CascadeType.ALL, orphanRemoval = true)
     private List<StatusHistory> statusHistory;
 
+    // ---- SLA / escalation / feedback (Flyway V2) ----
+    @Column(name = "sla_due_at")
+    private LocalDateTime slaDueAt;
+
+    @Column(name = "escalation_level", nullable = false)
+    private Integer escalationLevel;
+
+    @Column(name = "sla_warned", nullable = false)
+    private Boolean slaWarned;
+
+    @Column(name = "duplicate_of_id")
+    private Long duplicateOfId;
+
+    @Column(name = "feedback_rating")
+    private Integer feedbackRating;
+
+    @Column(name = "feedback_comment", columnDefinition = "TEXT")
+    private String feedbackComment;
+
+    @Column(name = "reopen_count", nullable = false)
+    private Integer reopenCount;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
@@ -93,6 +149,9 @@ public class Complaint {
         updatedAt = LocalDateTime.now();
         if (status == null) status = ComplaintStatus.PENDING;
         if (priority == null) priority = Priority.MEDIUM;
+        if (escalationLevel == null) escalationLevel = 0;
+        if (slaWarned == null) slaWarned = false;
+        if (reopenCount == null) reopenCount = 0;
     }
 
     @PreUpdate

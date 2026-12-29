@@ -69,7 +69,11 @@ public class FileUploadService {
                 Files.createDirectories(uploadPath);
             }
 
-            String extension = getSafeExtension(file);
+            String detected = com.scims.util.ImageSniffer.detect(headerBytes(file));
+            if (detected == null) {
+                throw new BadRequestException("File content is not a valid JPEG, PNG, GIF or WEBP image");
+            }
+            String extension = com.scims.util.ImageSniffer.extensionFor(detected);
             String fileName = UUID.randomUUID() + "." + extension;
             Path filePath = uploadPath.resolve(fileName);
 
@@ -115,6 +119,20 @@ public class FileUploadService {
         } catch (IOException e) {
             log.warn("Could not delete file '{}': {}", relativePath, e.getMessage());
         }
+    }
+
+    private static byte[] headerBytes(MultipartFile file) throws IOException {
+        try (java.io.InputStream in = file.getInputStream()) {
+            return in.readNBytes(16);
+        }
+    }
+
+    /** Resolves a stored relative path to a file under uploadDir, or null if it escapes the directory or is missing. */
+    public Path resolveStored(String relativePath) {
+        if (relativePath == null || relativePath.isBlank()) return null;
+        Path base = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path p = base.resolve(relativePath.replaceAll("^[/\\\\]+", "")).normalize();
+        return p.startsWith(base) && Files.isRegularFile(p) ? p : null;
     }
 
     private void validateFile(MultipartFile file) {

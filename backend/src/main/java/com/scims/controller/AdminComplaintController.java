@@ -24,10 +24,15 @@ public class AdminComplaintController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long departmentId,
+            @RequestParam(required = false) String priority,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(defaultValue = "false") boolean archived,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        PageResponse<ComplaintResponse> response =
-                complaintService.getAllComplaints(status, categoryId, search, page, size);
+        PageResponse<ComplaintResponse> response = complaintService.searchComplaints(
+                com.scims.service.ComplaintFilter.parse(status, categoryId, departmentId, priority, from, to, search, archived, false), page, size);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 

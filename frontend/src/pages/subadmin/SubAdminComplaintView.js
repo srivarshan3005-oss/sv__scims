@@ -1,15 +1,19 @@
-import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
+import SecureImage from '../../components/common/SecureImage';
+import React, {useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import Layout from '../../components/common/Layout';
+import AssignPanel from '../../components/common/AssignPanel';
 import { StatusBadge, PriorityBadge } from '../../components/common/StatusBadge';
 import { subAdminComplaintAPI } from '../../api';
-import { formatDate, getErrorMessage, getImageUrl, STATUS_OPTIONS } from '../../utils/helpers';
+import { formatDate, getErrorMessage, STATUS_OPTIONS } from '../../utils/helpers';
+import { useI18n } from '../../i18n/I18n';
+import ComplaintLocationCard from '../../components/map/ComplaintLocationCard';
 
-const ComplaintMap = lazy(() => import('../../components/common/ComplaintMap'));
 
 const UPDATE_STATUS_OPTIONS = STATUS_OPTIONS.filter(o => o.value !== '');
 
 export default function SubAdminComplaintView() {
+  const { t } = useI18n();
     const { id } = useParams();
     const navigate = useNavigate();
     const [complaint, setComplaint]   = useState(null);
@@ -29,17 +33,17 @@ export default function SubAdminComplaintView() {
             setComplaint(data);
             setStatusForm({ status: data.status || '', remarks: data.adminRemarks || '' });
         } catch (err) {
-            setError(getErrorMessage(err));
+            setError(getErrorMessage(err, t));
         } finally {
             setLoading(false);
         }
-    }, [id]);
+    }, [id, t]);
 
     useEffect(() => { fetchComplaint(); }, [fetchComplaint]);
 
     const handleStatusUpdate = async (e) => {
         e.preventDefault();
-        if (!statusForm.status) { setFormError('Please select a status'); return; }
+        if (!statusForm.status) { setFormError(t('l.please-select-a-status')); return; }
         setUpdating(true);
         setFormError('');
         try {
@@ -50,17 +54,17 @@ export default function SubAdminComplaintView() {
             const updated = res.data.data;
             setComplaint(updated);
             setStatusForm(f => ({ ...f, status: updated.status }));
-            setSuccess('Status updated successfully!');
+            setSuccess(t('l.status-updated-successfully'));
             setTimeout(() => setSuccess(''), 3000);
         } catch (err) {
-            setFormError(getErrorMessage(err));
+            setFormError(getErrorMessage(err, t));
         } finally {
             setUpdating(false);
         }
     };
 
     if (loading) return (
-        <Layout role="subadmin" title="Complaint Details">
+        <Layout role="subadmin" title={t('l.complaint-details')}>
             <div className="d-flex justify-content-center py-5">
                 <div className="spinner-border text-primary"></div>
             </div>
@@ -68,16 +72,16 @@ export default function SubAdminComplaintView() {
     );
 
     if (error && !complaint) return (
-        <Layout role="subadmin" title="Complaint Details">
+        <Layout role="subadmin" title={t('l.complaint-details')}>
             <div className="alert alert-danger">{error}</div>
             <Link to="/subadmin/complaints" className="btn btn-outline-secondary">
-                <i className="bi bi-arrow-left me-2"></i>Back
+                <i className="bi bi-arrow-left me-2"></i>{t('l.back')}
             </Link>
         </Layout>
     );
 
     return (
-        <Layout role="subadmin" title={`Complaint #${id}`} subtitle="Review and update status">
+        <Layout role="subadmin" title={t('x.complaintNo', { id })} subtitle="Review and update status">
             {success && (
                 <div className="alert alert-success alert-dismissible">
                     <i className="bi bi-check-circle me-2"></i>{success}
@@ -88,10 +92,10 @@ export default function SubAdminComplaintView() {
 
             <div className="d-flex gap-2 mb-4">
                 <button className="btn btn-outline-secondary btn-sm" onClick={() => navigate(-1)}>
-                    <i className="bi bi-arrow-left me-1"></i>Back
+                    <i className="bi bi-arrow-left me-1"></i>{t('l.back')}
                 </button>
                 <Link to="/subadmin/complaints" className="btn btn-outline-secondary btn-sm">
-                    <i className="bi bi-list-ul me-1"></i>All Complaints
+                    <i className="bi bi-list-ul me-1"></i>{t('l.all-complaints')}
                 </Link>
             </div>
 
@@ -102,7 +106,7 @@ export default function SubAdminComplaintView() {
                         <div className="card-header d-flex justify-content-between align-items-center">
                             <div>
                                 <i className="bi bi-file-earmark-text text-primary me-2"></i>
-                                Complaint Details
+                                {t('l.complaint-details')}
                             </div>
                             <div className="d-flex gap-2">
                                 <StatusBadge status={complaint.status} />
@@ -113,13 +117,13 @@ export default function SubAdminComplaintView() {
                             <h5 className="fw-bold mb-3">{complaint.title}</h5>
                             <div className="row g-3 mb-4">
                                 {[
-                                    { label: 'Category',     val: complaint.categoryName,                            icon: 'bi-tags' },
-                                    { label: 'Department',   val: complaint.departmentName,                          icon: 'bi-diagram-3' },
-                                    { label: 'Location',     val: complaint.location,                                icon: 'bi-geo-alt' },
-                                    { label: 'Submitted By', val: `${complaint.userName} (${complaint.userEmail})`, icon: 'bi-person' },
-                                    { label: 'Submitted On', val: formatDate(complaint.createdAt),                  icon: 'bi-calendar' },
+                                    { label: t('l.category'),     val: complaint.subcategoryName ? `${complaint.categoryName} / ${complaint.subcategoryName}` : complaint.categoryName,                            icon: 'bi-tags' },
+                                    { label: t('l.department'),   val: complaint.departmentName,                          icon: 'bi-diagram-3' },
+                                    { label: t('l.location'),     val: complaint.location,                                icon: 'bi-geo-alt' },
+                                    { label: t('l.submitted-by'), val: `${complaint.userName} (${complaint.userEmail})`, icon: 'bi-person' },
+                                    { label: t('l.submitted-on'), val: formatDate(complaint.createdAt),                  icon: 'bi-calendar' },
                                     complaint.resolvedAt
-                                        ? { label: 'Resolved On', val: formatDate(complaint.resolvedAt), icon: 'bi-check-circle' }
+                                        ? { label: t('l.resolved-on'), val: formatDate(complaint.resolvedAt), icon: 'bi-check-circle' }
                                         : null,
                                 ].filter(Boolean).map(item => (
                                     <div key={item.label} className="col-sm-6">
@@ -137,7 +141,7 @@ export default function SubAdminComplaintView() {
                             </div>
                             <div>
                                 <div className="text-muted mb-1" style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                    Description
+                                    {t('l.description')}
                                 </div>
                                 <p className="mb-0" style={{ whiteSpace: 'pre-wrap', lineHeight: 1.7 }}>
                                     {complaint.description}
@@ -150,54 +154,30 @@ export default function SubAdminComplaintView() {
                     {complaint.imageUrls?.length > 0 && (
                         <div className="card mb-4">
                             <div className="card-header">
-                                <i className="bi bi-image text-primary me-2"></i>Photo Evidence
+                                <i className="bi bi-image text-primary me-2"></i>{t('l.photo-evidence')}
                             </div>
                             <div className="card-body">
                                 {complaint.imageUrls.map((url, i) => (
-                                    <img key={i} src={getImageUrl(url)} alt="Evidence"
+                                    <SecureImage key={i} path={url} alt={t('l.evidence')}
                                         className="img-fluid rounded"
                                         style={{ maxHeight: 350, objectFit: 'cover', border: '1px solid #e2e8f0' }}
-                                        onError={e => { e.target.style.display = 'none'; }} />
+                                        />
                                 ))}
                             </div>
                         </div>
                     )}
 
-                    {/* GPS Location Map */}
-                    {complaint.latitude != null && (
-                        <div className="card mb-4">
-                            <div className="card-header">
-                                <i className="bi bi-geo-alt text-primary me-2"></i>
-                                GPS Location
-                                {complaint.gpsAccuracy != null && (
-                                    <small className="text-muted ms-2">(accuracy ±{Math.round(complaint.gpsAccuracy)} m)</small>
-                                )}
-                            </div>
-                            <div className="card-body p-0" style={{ borderRadius: '0 0 0.5rem 0.5rem', overflow: 'hidden' }}>
-                                <Suspense fallback={<div className="p-3 text-muted small">Loading map…</div>}>
-                                    <ComplaintMap complaints={[complaint]} height="280px" zoom={16} />
-                                </Suspense>
-                                <div className="px-3 py-2 border-top" style={{ fontSize: '0.8rem' }}>
-                                    <i className="bi bi-geo me-1 text-muted"></i>
-                                    {complaint.latitude.toFixed(6)}, {complaint.longitude.toFixed(6)}
-                                    &nbsp;&nbsp;
-                                    <a href={`https://www.google.com/maps?q=${complaint.latitude},${complaint.longitude}`}
-                                       target="_blank" rel="noreferrer" className="text-primary">
-                                        Open in Google Maps ↗
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    )}
+                    {/* Location */}
+          <ComplaintLocationCard complaint={complaint} />
 
-                    {/* Status History */}
+          {/* Status History */}
                     <div className="card">
                         <div className="card-header">
-                            <i className="bi bi-clock-history text-primary me-2"></i>Status History
+                            <i className="bi bi-clock-history text-primary me-2"></i>{t('l.status-history')}
                         </div>
                         <div className="card-body">
                             {!complaint.statusHistory?.length ? (
-                                <p className="text-muted mb-0">No history</p>
+                                <p className="text-muted mb-0">{t('l.no-history')}</p>
                             ) : (
                                 <div className="timeline">
                                     {complaint.statusHistory.map(h => (
@@ -232,9 +212,10 @@ export default function SubAdminComplaintView() {
 
                 {/* Right column — update panel */}
                 <div className="col-lg-4">
+                    <AssignPanel complaint={complaint} onChange={setComplaint} />
                     <div className="card">
                         <div className="card-header">
-                            <i className="bi bi-pencil-square text-primary me-2"></i>Update Status
+                            <i className="bi bi-pencil-square text-primary me-2"></i>{t('l.update-status')}
                         </div>
                         <div className="card-body">
                             {formError && (
@@ -243,7 +224,7 @@ export default function SubAdminComplaintView() {
                             <form onSubmit={handleStatusUpdate}>
                                 <div className="mb-3">
                                     <label className="form-label fw-semibold">
-                                        New Status <span className="text-danger">*</span>
+                                        {t('l.new-status')} <span className="text-danger">*</span>
                                     </label>
                                     <select
                                         className="form-select"
@@ -251,32 +232,32 @@ export default function SubAdminComplaintView() {
                                         onChange={e => setStatusForm(f => ({ ...f, status: e.target.value }))}
                                         required
                                     >
-                                        <option value="" disabled>-- Select Status --</option>
+                                        <option value="" disabled>{t('l.select-status')}</option>
                                         {UPDATE_STATUS_OPTIONS.map(o => (
-                                            <option key={o.value} value={o.value}>{o.label}</option>
+                                            <option key={o.value} value={o.value}>{o.value ? t('status.' + o.value) : t('common.allStatuses')}</option>
                                         ))}
                                     </select>
                                 </div>
                                 <div className="mb-3">
-                                    <label className="form-label fw-semibold">Remarks</label>
+                                    <label className="form-label fw-semibold">{t('l.remarks')}</label>
                                     <textarea
                                         rows={4} className="form-control"
-                                        placeholder="Add remarks, actions taken, or instructions for the citizen..."
+                                        placeholder={t('l.add-remarks-actions-taken-or-instructions-for-th')}
                                         value={statusForm.remarks}
                                         onChange={e => setStatusForm(f => ({ ...f, remarks: e.target.value }))}
                                     />
                                 </div>
                                 <button type="submit" className="btn btn-primary w-100" disabled={updating}>
                                     {updating
-                                        ? <><span className="spinner-border spinner-border-sm me-2"></span>Updating...</>
-                                        : <><i className="bi bi-check2 me-2"></i>Update Status</>}
+                                        ? <><span className="spinner-border spinner-border-sm me-2"></span>{t('l.updating')}</>
+                                        : <><i className="bi bi-check2 me-2"></i>{t('l.update-status')}</>}
                                 </button>
                             </form>
 
                             <hr />
-                            <div style={{ background: '#f8fafc', borderRadius: '0.5rem', padding: '0.75rem' }}>
+                            <div style={{ background: 'var(--glass)', borderRadius: '0.5rem', padding: '0.75rem' }}>
                                 <div className="text-muted mb-2" style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase' }}>
-                                    Citizen Info
+                                    {t('l.citizen-info')}
                                 </div>
                                 <div className="d-flex align-items-center gap-2 mb-1">
                                     <div style={{ width: 32, height: 32, borderRadius: '50%', background: '#7c3aed', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.9rem', flexShrink: 0 }}>

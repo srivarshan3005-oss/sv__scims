@@ -6,93 +6,67 @@ A full-stack web application for community issue reporting and management.
 
 - **Frontend**: React 18 + Bootstrap 5 (CRA)
 - **Backend**: Spring Boot 3.2.3 + Spring Security + JWT
-- **Database**: MySQL 8+
+- **Database**: PostgreSQL 16 (Flyway migrations; the old MySQL scripts are kept only as history)
 
 ---
 
-## Secure administrator provisioning
+## What the final upgrade added
+Accurate location capture (GPS with reported accuracy and timestamp, manual/draggable pin, typed coordinates, provenance label), one shared OpenStreetMap/Leaflet map used by citizens, Super Admin and Sub Admin (status/priority pins, clustering, filters, full-screen, legend, list alternative, tile-failure handling), privacy-safe public area summary, announcements, surveys, saved filters, customisable dashboards, bulk status updates, archival, keyboard shortcuts, complete English/Tamil interface, and a security pass (see SECURITY.md). Status of each item, including what is **not tested**, is in `docs/FEATURE_REGISTRY.md` and `TESTING.md`. Map data and tile-service notes: `NOTICE.md`.
 
-SCIMS does not publish demo passwords or provision predictable administrator credentials.
+## Documentation
+INSTALLATION, DEVELOPMENT, ARCHITECTURE, DATABASE, API_DOCUMENTATION, SECURITY, DEPLOYMENT, TESTING, TROUBLESHOOTING, PRIVACY, CONTRIBUTING (repo root) and `docs/FEATURE_REGISTRY.md`.
+Windows 11: `check-environment.ps1`, `setup.ps1`, `run.ps1`, `stop.ps1`.
 
-Create the first Super Admin using environment variables before starting the backend:
+## First-run accounts (no default passwords are published)
 
-- `SCIMS_SEED_ADMIN_EMAIL`: administrator email.
-- `SCIMS_SEED_ADMIN_PASSWORD`: unique password of at least 12 characters.
-- `SCIMS_SEED_SUB_ADMIN_PASSWORD`: optional unique password of at least 12 characters for initial department Sub Admin accounts.
+Set these environment variables before the first backend start (`setup.ps1` writes the Super Admin ones into `.env` for you):
 
-The backend hashes supplied passwords with its configured BCrypt encoder. If these variables are absent, the seeder creates roles, departments, and categories but does not create administrator accounts. Register citizens through the application.
+| Variable | Purpose |
+|----------|---------|
+| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | Super Admin login (password: 12+ characters) |
+| `SEED_SUBADMIN_ROADS_PASSWORD` | `road.admin@scims.com` (Roads Department) |
+| `SEED_SUBADMIN_DRAINAGE_PASSWORD` | `drainage.admin@scims.com` (Sanitation Department) |
+| `SEED_SUBADMIN_WATERLEAKAGE_PASSWORD` | `waterleakage.admin@scims.com` (Water Department) |
+| `SEED_SUBADMIN_STREETLIGHT_PASSWORD` | `streetlight.admin@scims.com` (Electricity Department) |
+| `SEED_SUBADMIN_PUBLICSAFETY_PASSWORD` | `publicsafety.admin@scims.com` (Public Safety Department) |
 
-**Credential exposure notice:** passwords and password hashes previously committed in this repository must be treated as compromised. Rotate or disable any matching accounts in every existing database. Removing credentials from the current source does not erase them from Git history or invalidate existing accounts.
+Every Sub Admin has **its own** password (12+ characters). An account is skipped, with a logged reason, if its variable is unset,
+too short, equal to another account's password or to the Super Admin password, or contains the account's own email name.
+The old single `SEED_SUBADMIN_PASSWORD` variable is ignored. Citizens register through the app, and Sub Admins can also be
+created from the Super Admin screen instead of seeding them.
 
-For local PowerShell setup, set the variables in the current terminal session before starting the backend:
+Existing databases: seeding never overwrites an account that already exists. If your Sub Admin accounts were created earlier with
+one shared password, change each password from the Super Admin screen (edit Sub Admin, enter a new password).
 
-```powershell
-$env:SCIMS_SEED_ADMIN_EMAIL = "your-admin@example.com"
-$env:SCIMS_SEED_ADMIN_PASSWORD = Read-Host "Enter a unique administrator password"
-$env:SCIMS_SEED_SUB_ADMIN_PASSWORD = Read-Host "Enter a unique Sub Admin password"
-```
-
-Do not commit these values or place real passwords in documentation, screenshots, issue reports, or source files.
-
+> **Security note:** earlier revisions of this repository contained a default admin password in
+> source and in `sql/` seed scripts. Treat any deployment that used it as compromised and rotate it.
 
 ---
 
 ## Prerequisites
 
-| Tool    | Version   |
-|---------|-----------|
-| Java    | 17+       |
-| Maven   | 3.8+      |
-| Node.js | 16–22     |
-| MySQL   | 8.0+      |
+| Tool    | Version        |
+|---------|----------------|
+| Java    | 21 (17 also compiles) |
+| Maven   | 3.8+ (3.9 recommended) |
+| Node.js | 20 or 22 LTS   |
+| PostgreSQL | 16 |
 
 ---
 
 ## Quick Start
 
-### Step 1: Database Setup
+Windows 11: follow [INSTALLATION.md](INSTALLATION.md) (`check-environment.ps1`, `setup.ps1`, `run.ps1`).
 
-```bash
-# Connect to MySQL and run the combined schema + seed script
-mysql -u root -p < sql/schema.sql
-```
+Any OS, manually:
 
-This creates:
-- Database `scims_db`
-- All tables (roles, users, categories, complaints, complaint_images, status_history)
-- Sample data with admin and citizen accounts
+1. Create an empty database and user (`CREATE DATABASE scims_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`).
+   **Do not import `sql/schema.sql`**: the tables are created by Flyway (`backend/src/main/resources/db/migration`) on the first backend start. The `sql/` folder is legacy reference only.
+2. Copy `.env.example` to `.env`, fill it in, and export the variables into your shell. The backend reads **all** configuration from environment variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `CORS_ORIGINS`, `SEED_*`); there is nothing to edit in `application.properties`.
+3. Backend: `cd backend && mvn spring-boot:run`  (API at `http://localhost:8080/api`).
+4. Frontend: `cd frontend && npm ci && npm start`  (app at `http://localhost:3000`).
 
-### Step 2: Backend Configuration
-
-Edit `backend/src/main/resources/application.properties` if your MySQL credentials differ:
-
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/scims_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-spring.datasource.username=root
-spring.datasource.password=root
-```
-
-**Important**: `spring.sql.init.mode=never` is the default. Change to `always` only if you want Spring Boot to run the SQL init scripts on startup instead of running `sql/schema.sql` manually.
-
-### Step 3: Start the Backend
-
-```bash
-cd backend
-mvn clean install -DskipTests
-mvn spring-boot:run
-```
-
-The API will be available at: `http://localhost:8080/api`
-
-### Step 4: Start the Frontend
-
-```bash
-cd frontend
-npm install --legacy-peer-deps
-npm start
-```
-
-The app will open at: `http://localhost:3000`
+After the first successful start, remove the `SEED_*` variables.
 
 ---
 
@@ -100,84 +74,17 @@ The app will open at: `http://localhost:3000`
 
 ```
 scims/
-├── sql/
-│   └── schema.sql              # Combined DDL + seed data (run manually)
-├── backend/
-│   ├── pom.xml
-│   └── src/main/
-│       ├── java/com/scims/
-│       │   ├── config/         # Spring Security, CORS, resource handlers
-│       │   ├── controller/     # REST controllers
-│       │   ├── dto/            # Request/Response DTOs
-│       │   ├── entity/         # JPA entities
-│       │   ├── exception/      # Exception classes + global handler
-│       │   ├── repository/     # Spring Data JPA repositories
-│       │   ├── security/       # JWT utils, filters, UserDetails
-│       │   └── service/        # Business logic (interfaces + implementations)
-│       └── resources/
-│           ├── application.properties
-│           └── db/
-│               ├── schema.sql  # DDL only (for Spring SQL init)
-│               └── data.sql    # Seed data (for Spring SQL init)
-└── frontend/
-    ├── package.json
-    └── src/
-        ├── api/index.js        # Axios client + all API calls
-        ├── utils/
-        │   ├── AuthContext.js  # JWT auth context
-        │   └── helpers.js      # Formatters, constants
-        ├── components/
-        │   ├── auth/           # PrivateRoute, AdminRoute, CitizenRoute
-        │   └── common/         # Layout, Sidebar, StatusBadge
-        └── pages/
-            ├── admin/          # AdminDashboard, AdminComplaints, AdminUsers, AdminCategories
-            └── citizen/        # CitizenDashboard, ComplaintForm, ComplaintList, ComplaintTrack, ProfilePage
+├── backend/                 Spring Boot API (Flyway migrations in src/main/resources/db/migration)
+├── frontend/                React app (themes, layouts, English/Tamil)
+├── sql/                     Legacy scripts, kept for reference only (superseded by Flyway)
+├── docs/FEATURE_REGISTRY.md Feature list and verification status
+├── *.ps1                    Windows 11 helper scripts
+└── *.md                     INSTALLATION, ARCHITECTURE, DATABASE, API_DOCUMENTATION, SECURITY, TESTING, ...
 ```
 
----
+## API
 
-## API Endpoints
-
-### Authentication (Public)
-| Method | Path              | Description        |
-|--------|-------------------|--------------------|
-| POST   | /api/auth/login   | Login              |
-| POST   | /api/auth/register| Register citizen   |
-
-### Citizen Endpoints (ROLE_CITIZEN)
-| Method | Path                          | Description           |
-|--------|-------------------------------|-----------------------|
-| GET    | /api/citizen/profile          | Get profile           |
-| PUT    | /api/citizen/profile          | Update profile        |
-| POST   | /api/citizen/profile/image    | Upload profile photo  |
-| GET    | /api/citizen/dashboard        | Get dashboard stats   |
-| POST   | /api/citizen/complaints       | Submit complaint      |
-| GET    | /api/citizen/complaints       | Get my complaints     |
-| GET    | /api/citizen/complaints/{id}  | Get complaint detail  |
-| DELETE | /api/citizen/complaints/{id}  | Delete PENDING complaint|
-
-### Admin Endpoints (ROLE_ADMIN)
-| Method | Path                              | Description           |
-|--------|-----------------------------------|-----------------------|
-| GET    | /api/admin/dashboard              | System dashboard      |
-| GET    | /api/admin/complaints             | All complaints (paginated, filtered)|
-| GET    | /api/admin/complaints/{id}        | Complaint detail      |
-| PATCH  | /api/admin/complaints/{id}/status | Update status         |
-| DELETE | /api/admin/complaints/{id}        | Delete complaint      |
-| GET    | /api/admin/users                  | All citizens          |
-| GET    | /api/admin/users/{id}             | Citizen detail        |
-| PATCH  | /api/admin/users/{id}/toggle-status| Toggle active status |
-| DELETE | /api/admin/users/{id}             | Deactivate citizen    |
-
-### Category Endpoints
-| Method | Path                      | Description           |
-|--------|---------------------------|-----------------------|
-| GET    | /api/categories/active    | Active categories (auth required)|
-| GET    | /api/categories           | All categories (ADMIN)|
-| POST   | /api/categories           | Create category (ADMIN)|
-| PUT    | /api/categories/{id}      | Update category (ADMIN)|
-| PATCH  | /api/categories/{id}/toggle| Toggle status (ADMIN)|
-| DELETE | /api/categories/{id}      | Delete category (ADMIN)|
+See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for the current endpoint list by role.
 
 ---
 
@@ -211,14 +118,12 @@ They are served at: `http://localhost:8080/api/uploads/{path}`
 
 ## Remaining Runtime-Only Risks
 
-The following can only be verified by running the application against a live MySQL instance:
+Several things could not be run in the authoring environment (no Maven, no Windows, no GPS device). The exact list, with commands for your
+computer, is in `docs/VERIFICATION_REPORT.md`; the per-feature status is in `docs/FEATURE_REGISTER_100.md`; the overall report is `SCIMS_FINAL_REPORT.md`.
 
-1. **BCrypt hash validity** — The seeded password hashes must match the BCrypt cost factor 12. If login fails, regenerate hashes with the correct cost factor.
+## GitHub Pages and the backend (honest limits)
 
-2. **MySQL ENUM vs Java enum mapping** — The `status` and `priority` columns use MySQL `ENUM`. On schema re-creation (e.g. adding a new status), the ENUM definition in MySQL must be updated manually.
-
-3. **File upload directory permissions** — The `uploads/` directory must be writable by the JVM process.
-
-4. **Concurrent status updates** — No optimistic locking on complaints; concurrent status updates from two admins could result in lost updates. Add `@Version` to `Complaint` entity if this is a concern.
-
-5. **JWT secret rotation** — Changing `app.jwt.secret` invalidates all existing tokens immediately. Active sessions will require re-login.
+* The React frontend deploys to **GitHub Pages** via `.github/workflows/pages.yml` (base path `/sv__scims`, SPA fallback via `404.html`).
+* GitHub Pages cannot run Spring Boot or PostgreSQL. On Pages you get the homepage, themes, layouts, settings and language switching; sign-in and complaints need a reachable backend.
+* To connect a separately hosted backend, set the repository variable `SCIMS_API_URL` (for example `https://your-host/api`) and re-run the workflow.
+* Full local run (Windows/Linux): PostgreSQL + `mvn spring-boot:run` in `backend/` + `npm start` in `frontend/`.

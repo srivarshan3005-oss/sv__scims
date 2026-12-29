@@ -118,38 +118,5 @@ JOIN categories cat ON c.category_id = cat.id
 SET c.department_id = cat.department_id
 WHERE c.department_id IS NULL;
 
--- ============================================================
--- 6. Sample Sub Admin accounts (one per starter department, 5 named
---    examples per department as requested — created here as 1 each;
---    add the remaining 4 per department via the Admin UI or by
---    duplicating the INSERT below with a different email).
---    Password for ALL sample sub admins: Citizen@123
---    (reusing the existing demo citizen hash — see README for why).
--- ============================================================
-INSERT IGNORE INTO users (full_name, email, password, phone, address, is_active, role_id, department_id)
-SELECT 'Road Admin 1', 'road.admin1@scims.com',
-       '$2a$12$w8r7ZyS5k0.YKvCMhEcHxOHG9mEXvT.LJ2fj./IEBhbFWm2JXXS36',
-       '9000001001', 'Roads Department Office', TRUE,
-       (SELECT id FROM roles WHERE name = 'ROLE_SUB_ADMIN'),
-       (SELECT id FROM departments WHERE name = 'Roads Department');
-
-INSERT IGNORE INTO users (full_name, email, password, phone, address, is_active, role_id, department_id)
-SELECT 'Water Admin 1', 'water.admin1@scims.com',
-       '$2a$12$w8r7ZyS5k0.YKvCMhEcHxOHG9mEXvT.LJ2fj./IEBhbFWm2JXXS36',
-       '9000001002', 'Water Department Office', TRUE,
-       (SELECT id FROM roles WHERE name = 'ROLE_SUB_ADMIN'),
-       (SELECT id FROM departments WHERE name = 'Water Department');
-
-INSERT IGNORE INTO users (full_name, email, password, phone, address, is_active, role_id, department_id)
-SELECT 'Electricity Admin 1', 'electricity.admin1@scims.com',
-       '$2a$12$w8r7ZyS5k0.YKvCMhEcHxOHG9mEXvT.LJ2fj./IEBhbFWm2JXXS36',
-       '9000001003', 'Electricity Department Office', TRUE,
-       (SELECT id FROM roles WHERE name = 'ROLE_SUB_ADMIN'),
-       (SELECT id FROM departments WHERE name = 'Electricity Department');
-
-INSERT IGNORE INTO users (full_name, email, password, phone, address, is_active, role_id, department_id)
-SELECT 'Sanitation Admin 1', 'sanitation.admin1@scims.com',
-       '$2a$12$w8r7ZyS5k0.YKvCMhEcHxOHG9mEXvT.LJ2fj./IEBhbFWm2JXXS36',
-       '9000001004', 'Sanitation Department Office', TRUE,
-       (SELECT id FROM roles WHERE name = 'ROLE_SUB_ADMIN'),
-       (SELECT id FROM departments WHERE name = 'Sanitation Department');
+-- 6. (removed) Sample Sub Admin accounts with a shared known password were deleted.
+--    Sub Admins are now created from per-account SEED_SUBADMIN_<KEY>_PASSWORD variables or via the Admin UI.

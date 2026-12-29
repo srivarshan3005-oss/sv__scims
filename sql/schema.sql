@@ -151,7 +151,5 @@ INSERT IGNORE INTO categories (name, description, is_active, department_id) VALU
 ('Illegal Dumping', 'Unauthorized waste disposal in public areas',           TRUE, (SELECT id FROM departments WHERE name = 'Sanitation Department')),
 ('Other',           'Issues not covered by existing categories',             TRUE, (SELECT id FROM departments WHERE name = 'Public Safety Department'));
 
--- Administrative and citizen accounts are intentionally not seeded with public
--- demo credentials. Configure SCIMS_SEED_ADMIN_EMAIL and
--- SCIMS_SEED_ADMIN_PASSWORD for the first Super Admin; optionally configure
--- SCIMS_SEED_SUB_ADMIN_PASSWORD for department Sub Admin accounts.
+-- No user accounts are seeded here. Create the first Super Admin with the
+-- SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD environment variables (see SECURITY.md).

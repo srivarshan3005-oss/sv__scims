@@ -2,8 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Layout from '../../components/common/Layout';
 import { adminUserAPI } from '../../api';
 import { formatDate, getErrorMessage } from '../../utils/helpers';
+import { useI18n } from '../../i18n/I18n';
 
 export default function AdminUsers() {
+  const { t } = useI18n();
   const [users, setUsers]         = useState([]);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState('');
@@ -27,11 +29,11 @@ export default function AdminUsers() {
       setTotalElements(data.totalElements);
       setPage(p);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, t]);
 
   useEffect(() => { fetchUsers(0); }, [fetchUsers]);
 
@@ -40,12 +42,12 @@ export default function AdminUsers() {
     setActionLoading(confirmToggle.id);
     try {
       await adminUserAPI.toggleStatus(confirmToggle.id);
-      setSuccess(`User ${confirmToggle.isActive ? 'deactivated' : 'activated'} successfully`);
+      setSuccess(t(confirmToggle.isActive ? 'x.userOff' : 'x.userOn'));
       setConfirmToggle(null);
       fetchUsers(page);
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(getErrorMessage(err, t));
     } finally {
       setActionLoading(null);
     }
@@ -54,7 +56,7 @@ export default function AdminUsers() {
   const handleSearch = (e) => { e.preventDefault(); setSearch(searchInput); };
 
   return (
-    <Layout role="admin" title="Manage Citizens" subtitle={`${totalElements} registered citizens`}>
+    <Layout role="admin" title={t('l.manage-citizens')} subtitle={`${totalElements} registered citizens`}>
       {error   && <div className="alert alert-danger   alert-dismissible">{error}  <button className="btn-close" onClick={() => setError('')}></button></div>}
       {success && <div className="alert alert-success  alert-dismissible">{success}<button className="btn-close" onClick={() => setSuccess('')}></button></div>}
 
@@ -62,15 +64,15 @@ export default function AdminUsers() {
       <div className="card mb-4">
         <div className="card-body py-3">
           <form onSubmit={handleSearch} className="d-flex gap-2">
-            <input type="text" className="form-control" placeholder="Search by name or email..."
+            <input type="text" className="form-control" placeholder={t('l.search-by-name-or-email')}
               value={searchInput} onChange={e => setSearchInput(e.target.value)} />
             <button type="submit" className="btn btn-primary px-4">
-              <i className="bi bi-search me-1"></i>Search
+              <i className="bi bi-search me-1"></i>{t('l.search')}
             </button>
             {search && (
               <button type="button" className="btn btn-outline-secondary"
                 onClick={() => { setSearch(''); setSearchInput(''); }}>
-                Clear
+                {t('l.clear')}
               </button>
             )}
           </form>
@@ -86,7 +88,7 @@ export default function AdminUsers() {
           ) : users.length === 0 ? (
             <div className="text-center py-5">
               <i className="bi bi-people" style={{ fontSize: '3rem', color: '#cbd5e1' }}></i>
-              <p className="text-muted mt-2">No citizens found</p>
+              <p className="text-muted mt-2">{t('l.no-citizens-found')}</p>
             </div>
           ) : (
             <>
@@ -95,12 +97,12 @@ export default function AdminUsers() {
                   <thead>
                     <tr>
                       <th>#</th>
-                      <th>Citizen</th>
-                      <th>Phone</th>
-                      <th>Complaints</th>
-                      <th>Status</th>
-                      <th>Joined</th>
-                      <th>Actions</th>
+                      <th>{t('role.citizen')}</th>
+                      <th>{t('l.phone')}</th>
+                      <th>{t('l.complaints')}</th>
+                      <th>{t('l.status')}</th>
+                      <th>{t('l.joined')}</th>
+                      <th>{t('l.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -124,8 +126,8 @@ export default function AdminUsers() {
                         </td>
                         <td>
                           {u.isActive
-                            ? <span className="badge" style={{ background: '#dcfce7', color: '#166534' }}><i className="bi bi-check-circle me-1"></i>Active</span>
-                            : <span className="badge" style={{ background: '#fee2e2', color: '#991b1b' }}><i className="bi bi-x-circle me-1"></i>Inactive</span>}
+                            ? <span className="badge" style={{ background: '#dcfce7', color: '#166534' }}><i className="bi bi-check-circle me-1"></i>{t('l.active')}</span>
+                            : <span className="badge" style={{ background: '#fee2e2', color: '#991b1b' }}><i className="bi bi-x-circle me-1"></i>{t('l.inactive')}</span>}
                         </td>
                         <td className="text-muted" style={{ fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                           {formatDate(u.createdAt).split(',')[0]}
@@ -138,8 +140,8 @@ export default function AdminUsers() {
                             {actionLoading === u.id
                               ? <span className="spinner-border spinner-border-sm"></span>
                               : u.isActive
-                                ? <><i className="bi bi-toggle-on me-1"></i>Deactivate</>
-                                : <><i className="bi bi-toggle-off me-1"></i>Activate</>}
+                                ? <><i className="bi bi-toggle-on me-1"></i>{t('l.deactivate')}</>
+                                : <><i className="bi bi-toggle-off me-1"></i>{t('l.activate')}</>}
                           </button>
                         </td>
                       </tr>
@@ -150,7 +152,7 @@ export default function AdminUsers() {
 
               {totalPages > 1 && (
                 <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top">
-                  <small className="text-muted">Page {page + 1} of {totalPages}</small>
+                  <small className="text-muted">{t('l.page-page-of-total', { page: page + 1, total: totalPages })}</small>
                   <nav>
                     <ul className="pagination pagination-sm mb-0">
                       <li className={`page-item ${page === 0 ? 'disabled' : ''}`}>
@@ -184,7 +186,7 @@ export default function AdminUsers() {
             <div className="modal-content">
               <div className="modal-header border-0">
                 <h5 className="modal-title">
-                  {confirmToggle.isActive ? 'Deactivate' : 'Activate'} User
+                  {confirmToggle.isActive ? t('l.deactivate') : t('l.activate')} User
                 </h5>
                 <button className="btn-close" onClick={() => setConfirmToggle(null)}></button>
               </div>
@@ -192,16 +194,16 @@ export default function AdminUsers() {
                 <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>
                   {confirmToggle.isActive ? '🔒' : '🔓'}
                 </div>
-                <p>Are you sure you want to <strong>{confirmToggle.isActive ? 'deactivate' : 'activate'}</strong> <strong>{confirmToggle.fullName}</strong>?</p>
-                {confirmToggle.isActive && <small className="text-muted">They will not be able to login until reactivated.</small>}
+                <p>{t(confirmToggle.isActive ? 'l.are-you-sure-you-want-to-deactivate-name' : 'l.are-you-sure-you-want-to-activate-name', { name: confirmToggle.fullName })}</p>
+                {confirmToggle.isActive && <small className="text-muted">{t('l.they-will-not-be-able-to-login-until-reactivated')}</small>}
               </div>
               <div className="modal-footer border-0">
-                <button className="btn btn-secondary" onClick={() => setConfirmToggle(null)}>Cancel</button>
+                <button className="btn btn-secondary" onClick={() => setConfirmToggle(null)}>{t('l.cancel')}</button>
                 <button
                   className={`btn ${confirmToggle.isActive ? 'btn-warning' : 'btn-success'}`}
                   onClick={handleToggle} disabled={actionLoading}>
                   {actionLoading ? <span className="spinner-border spinner-border-sm me-1"></span> : null}
-                  Confirm
+                  {t('l.confirm')}
                 </button>
               </div>
             </div>

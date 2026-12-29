@@ -34,6 +34,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (jwt != null && jwtUtils.validateToken(jwt)) {
                 String email = jwtUtils.getEmailFromToken(jwt);
                 UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+                if (!userDetails.isEnabled()) {
+                    // Deactivated after the token was issued: treat as unauthenticated (401 from the entry point).
+                    log.warn("Rejected token of a deactivated account");
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+                if (userDetails instanceof UserDetailsImpl
+                        && ((UserDetailsImpl) userDetails).getTokenVersion() != jwtUtils.getTokenVersion(jwt)) {
+                    // Revoked by logout-all / password change: treat as unauthenticated (401).
+                    log.warn("Rejected a revoked token");
+                    filterChain.doFilter(request, response);
+                    return;
+                }
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 userDetails, null, userDetails.getAuthorities());

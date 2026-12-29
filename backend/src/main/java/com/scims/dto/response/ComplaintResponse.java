@@ -33,4 +33,24 @@ public class ComplaintResponse {
     private Double latitude;
     private Double longitude;
     private Double gpsAccuracy;
+    private String locationSource;            // GPS | MANUAL | GPS_ADJUSTED | null
+    private LocalDateTime locationCapturedAt;
+    private String landmark;
+    private Long subcategoryId;
+    private String subcategoryName;
+    private String locality;
+    private String postalCode;
+    private LocalDateTime archivedAt;
+
+    // Reference, SLA, assignment, feedback
+    private String referenceNumber;
+    private LocalDateTime slaDueAt;
+    private Integer escalationLevel;
+    private boolean overdue;
+    private Long assignedToId;
+    private String assignedToName;
+    private Integer feedbackRating;
+    private String feedbackComment;
+    private Integer reopenCount;
+    private Long duplicateOfId; // staff only; null for citizens
 }

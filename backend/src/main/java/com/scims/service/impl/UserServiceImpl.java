@@ -71,7 +71,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<UserResponse> getAllUsers(String search, int page, int size) {
-        Pageable pageable = PageRequest.of(page, size,
+        Pageable pageable = com.scims.util.Paging.of(page, size,
                 Sort.by("createdAt").descending());
         // Pass null when search is blank so JPQL returns all rows
         String searchTerm = (search != null && !search.isBlank()) ? search : null;

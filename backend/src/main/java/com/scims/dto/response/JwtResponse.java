@@ -8,6 +8,8 @@ import lombok.*;
 @AllArgsConstructor
 public class JwtResponse {
     private String token;
+    private String refreshToken;
+    private Long expiresInSeconds;
     private String type = "Bearer";
     private Long id;
     private String fullName;
@@ -15,4 +17,5 @@ public class JwtResponse {
     private String role;
     private Long departmentId;
     private String departmentName;
+    private String preferredLanguage;
 }
